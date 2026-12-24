@@ -1,0 +1,84 @@
+{
+  "test_cases": [
+    {
+      "test_id": "TC-01",
+      "incident_id": "DEMO-001",
+      "description": "Production application is unavailable",
+      "source": "portfolio-demo",
+      "requester": "demo-user-01",
+      "expected": {
+        "http_status": 200,
+        "category": "Service Outage",
+        "priority": "High",
+        "assignment_team": "Platform Operations",
+        "routing_result": "ROUTED",
+        "human_review_required": true,
+        "escalation_required": true,
+        "escalation_level": "IMMEDIATE"
+      }
+    },
+    {
+      "test_id": "TC-02",
+      "incident_id": "DEMO-002",
+      "description": "Application performance degradation",
+      "source": "portfolio-demo",
+      "requester": "demo-user-02",
+      "expected": {
+        "http_status": 200,
+        "category": "Performance",
+        "priority": "Medium",
+        "assignment_team": "Application Support",
+        "routing_result": "ROUTED",
+        "human_review_required": false,
+        "escalation_required": false,
+        "escalation_level": "NONE"
+      }
+    },
+    {
+      "test_id": "TC-03",
+      "incident_id": "DEMO-003",
+      "description": "General user access request",
+      "source": "portfolio-demo",
+      "requester": "demo-user-03",
+      "expected": {
+        "http_status": 200,
+        "category": "Access Request",
+        "priority": "Low",
+        "assignment_team": "Identity / Access Support",
+        "routing_result": "PENDING_APPROVAL",
+        "human_review_required": true,
+        "escalation_required": false,
+        "escalation_level": "NONE"
+      }
+    },
+    {
+      "test_id": "TC-04",
+      "incident_id": "DEMO-004",
+      "description": "The application displays an unexpected message",
+      "source": "portfolio-demo",
+      "requester": "demo-user-04",
+      "expected": {
+        "http_status": 200,
+        "category": "Unclassified",
+        "priority": "Unassigned",
+        "assignment_team": "Service Desk - Manual Triage",
+        "routing_result": "MANUAL_REVIEW",
+        "human_review_required": true,
+        "escalation_required": false,
+        "escalation_level": "NONE"
+      }
+    },
+    {
+      "test_id": "TC-05",
+      "incident_id": "DEMO-INVALID",
+      "description": "Invalid payload: requester field missing",
+      "source": "portfolio-demo",
+      "requester": null,
+      "expected": {
+        "http_status": 400,
+        "status": "rejected",
+        "validation_error": "Missing or invalid field: requester"
+      }
+    }
+  ]
+}

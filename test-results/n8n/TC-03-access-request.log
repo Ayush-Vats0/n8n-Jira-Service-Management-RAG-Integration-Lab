@@ -1,0 +1,14 @@
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100    664 100    524 100    140   1848    493                              0100    664 100    524 100    140   1847    493                              0100    664 100    524 100    140   1846    493                              0
+HTTP/1.1 200 OK
+Content-Security-Policy: sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols
+Content-Type: application/json; charset=utf-8
+Content-Length: 524
+ETag: W/"20c-ybqVnDzksRCty2GAHXY5jRyPI3s"
+Vary: Accept-Encoding
+Date: Thu, 24 Dec 2026 09:36:40 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"processed","incident_id":"DEMO-003","category":"Access Request","priority":"Low","classification_status":"CLASSIFIED","assignment_team":"Identity / Access Support","routing_result":"PENDING_APPROVAL","human_review_required":true,"review_reason":"Access request requires human approval","escalation_required":false,"escalation_level":"NONE","notification":{"required":true,"type":"APPROVAL_REQUEST","message":"Approval required for DEMO-003. Assigned to Identity / Access Support."},"execution_status":"PROCESSED"}

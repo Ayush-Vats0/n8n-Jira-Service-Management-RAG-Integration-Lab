@@ -1,0 +1,14 @@
+===== Docker Container Status =====
+CONTAINER ID   IMAGE                            COMMAND                  CREATED       STATUS             PORTS                      NAMES
+5a9df1e5a985   docker.n8n.io/n8nio/n8n:latest   "tini -- /docker-ent…"   3 hours ago   Up About an hour   127.0.0.1:5678->5678/tcp   project4-n8n
+
+===== Docker Container Configuration =====
+Name: /project4-n8n
+Status: running
+Image: docker.n8n.io/n8nio/n8n:latest
+Restart policy: unless-stopped
+Memory limit: 1610612736
+CPU quota: 1500000000
+PIDs limit: 256
+Ports: {"5678/tcp":[{"HostIp":"127.0.0.1","HostPort":"5678"}]}
+Mounts: [{"Destination":"/home/node/.n8n","Driver":"local","Mode":"rw","Name":"n8n_n8n_data","Propagation":"","RW":true,"Source":"/var/lib/docker/volumes/n8n_n8n_data/_data","Type":"volume"}]

@@ -1,0 +1,14 @@
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100    591 100    443 100    148   1441    481                              0100    591 100    443 100    148   1441    481                              0100    591 100    443 100    148   1440    481                              0
+HTTP/1.1 200 OK
+Content-Security-Policy: sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols
+Content-Type: application/json; charset=utf-8
+Content-Length: 443
+ETag: W/"1bb-R1ysck5qrMPEM6DDNnjKoMrG5u4"
+Vary: Accept-Encoding
+Date: Thu, 24 Dec 2026 09:34:51 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"processed","incident_id":"DEMO-002","category":"Performance","priority":"Medium","classification_status":"CLASSIFIED","assignment_team":"Application Support","routing_result":"ROUTED","human_review_required":false,"review_reason":"No additional review required","escalation_required":false,"escalation_level":"NONE","notification":{"required":false,"type":"NONE","message":"No notification required"},"execution_status":"PROCESSED"}

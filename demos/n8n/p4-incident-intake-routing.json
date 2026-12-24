@@ -1,0 +1,255 @@
+{
+  "name": "P4 - IT Incident Intake and Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "incident-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "81ee0d29-0e38-4843-9a35-b33773e4e580",
+      "name": "Webhook",
+      "webhookId": "d53c2ad2-874d-4f32-a0a9-b950ebf712ab"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const payload = $json.body ?? $json;\n\nconst requiredFields = [\n    \"incident_id\",\n    \"description\",\n    \"source\",\n    \"requester\"\n];\n\nconst errors = [];\n\nfor (const field of requiredFields) {\n    if (\n        typeof payload[field] !== \"string\" ||\n        payload[field].trim().length === 0\n    ) {\n        errors.push(`Missing or invalid field: ${field}`);\n    }\n}\n\nconst normalized = {\n    incident_id:\n        typeof payload.incident_id === \"string\"\n            ? payload.incident_id.trim()\n            : \"\",\n\n    description:\n        typeof payload.description === \"string\"\n            ? payload.description.trim()\n            : \"\",\n\n    source:\n        typeof payload.source === \"string\"\n            ? payload.source.trim()\n            : \"\",\n\n    requester:\n        typeof payload.requester === \"string\"\n            ? payload.requester.trim()\n            : \"\"\n};\n\nreturn {\n    json: {\n        ...normalized,\n\n        validation: {\n            is_valid: errors.length === 0,\n            errors: errors\n        }\n    }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "23523760-0514-439f-ab4c-d76852fdb66c",
+      "name": "Validate and Normalize Incident"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3fe17df2-2216-4866-b1a7-7c7333fd977d",
+              "leftValue": "={{ $json.validation.is_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "afa75b69-f332-4644-940e-46526cf1cd49",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"processed\",\n  \"incident_id\": \"{{ $json.incident_id }}\",\n  \"category\": \"{{ $json.category }}\",\n  \"priority\": \"{{ $json.priority }}\",\n  \"classification_status\": \"{{ $json.classification_status }}\",\n  \"assignment_team\": \"{{ $json.assignment_team }}\",\n  \"routing_result\": \"{{ $json.routing_result }}\",\n  \"human_review_required\": {{ $json.human_review_required }},\n  \"review_reason\": \"{{ $json.review_reason }}\",\n  \"escalation_required\": {{ $json.escalation_required }},\n  \"escalation_level\": \"{{ $json.escalation_level }}\",\n  \"notification\": {\n    \"required\": {{ $json.notification.required }},\n    \"type\": \"{{ $json.notification.type }}\",\n    \"message\": \"{{ $json.notification.message }}\"\n  },\n  \"execution_status\": \"{{ $json.execution_log.execution_status }}\"\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1568,
+        -96
+      ],
+      "id": "a1329ce8-5740-4b00-b3ae-4bb6b7b8bb35",
+      "name": "Return Validation Success"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"rejected\",\n  \"incident_id\": \"{{ $json.incident_id }}\",\n  \"message\": \"Incident payload validation failed\",\n  \"errors\": {{ JSON.stringify($json.validation.errors) }}\n}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1568,
+        96
+      ],
+      "id": "12dd65d0-db6c-444d-ba4a-fca787f4c394",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const description = ($json.description ?? \"\").toLowerCase();\n\nlet category = \"Unclassified\";\nlet priority = \"Unassigned\";\nlet classificationStatus = \"MANUAL_REVIEW\";\n\n// Rule 1: Service outage\nif (\n    /\\b(unavailable|outage|service down|application down|system down|not responding)\\b/.test(description)\n) {\n    category = \"Service Outage\";\n    priority = \"High\";\n    classificationStatus = \"CLASSIFIED\";\n}\n\n// Rule 2: Performance degradation\nelse if (\n    /\\b(slow|performance degradation|high latency|latency|slow response|response time)\\b/.test(description)\n) {\n    category = \"Performance\";\n    priority = \"Medium\";\n    classificationStatus = \"CLASSIFIED\";\n}\n\n// Rule 3: Access request\nelse if (\n    /\\b(access request|request access|user access|permission request|access permission)\\b/.test(description)\n) {\n    category = \"Access Request\";\n    priority = \"Low\";\n    classificationStatus = \"CLASSIFIED\";\n}\n\nreturn {\n    json: {\n        ...$json,\n        category,\n        priority,\n        classification_status: classificationStatus\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "922db821-cc65-493e-a8c3-b4089930bb86",
+      "name": "Classify Incident and Set Priority"
+    },
+    {
+      "parameters": {
+        "jsCode": "let assignmentTeam = \"Unassigned\";\nlet routingResult = \"MANUAL_REVIEW\";\n\nswitch ($json.category) {\n    case \"Service Outage\":\n        assignmentTeam = \"Platform Operations\";\n        routingResult = \"ROUTED\";\n        break;\n\n    case \"Performance\":\n        assignmentTeam = \"Application Support\";\n        routingResult = \"ROUTED\";\n        break;\n\n    case \"Access Request\":\n        assignmentTeam = \"Identity / Access Support\";\n        routingResult = \"PENDING_APPROVAL\";\n        break;\n\n    case \"Unclassified\":\n    default:\n        assignmentTeam = \"Service Desk - Manual Triage\";\n        routingResult = \"MANUAL_REVIEW\";\n        break;\n}\n\nreturn {\n    json: {\n        ...$json,\n        assignment_team: assignmentTeam,\n        routing_result: routingResult\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "d44e9d49-4dbc-462e-8f83-837470e276ec",
+      "name": "Assign Incident Team"
+    },
+    {
+      "parameters": {
+        "jsCode": "let humanReviewRequired = false;\nlet reviewReason = \"No additional review required\";\n\nlet escalationRequired = false;\nlet escalationLevel = \"NONE\";\n\n// High-priority service outage\nif (\n    $json.category === \"Service Outage\" &&\n    $json.priority === \"High\"\n) {\n    humanReviewRequired = true;\n    reviewReason = \"High-priority service outage requires human oversight\";\n\n    escalationRequired = true;\n    escalationLevel = \"IMMEDIATE\";\n}\n\n// Access requests require approval\nelse if ($json.category === \"Access Request\") {\n    humanReviewRequired = true;\n    reviewReason = \"Access request requires human approval\";\n}\n\n// Unknown incidents require manual triage\nelse if ($json.classification_status === \"MANUAL_REVIEW\") {\n    humanReviewRequired = true;\n    reviewReason = \"Incident could not be classified automatically\";\n}\n\nreturn {\n    json: {\n        ...$json,\n        human_review_required: humanReviewRequired,\n        review_reason: reviewReason,\n        escalation_required: escalationRequired,\n        escalation_level: escalationLevel\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "a3c7ce38-b70d-4150-8cd4-996048fb0107",
+      "name": "Determine Review and Escalation"
+    },
+    {
+      "parameters": {
+        "jsCode": "const notificationRequired =\n    $json.escalation_required ||\n    $json.human_review_required;\n\nlet notificationType = \"NONE\";\nlet notificationMessage = \"No notification required\";\n\nif ($json.escalation_level === \"IMMEDIATE\") {\n    notificationType = \"URGENT_ESCALATION\";\n    notificationMessage =\n        `URGENT: ${$json.incident_id} - High-priority service outage. Assigned to ${$json.assignment_team}.`;\n}\nelse if ($json.routing_result === \"PENDING_APPROVAL\") {\n    notificationType = \"APPROVAL_REQUEST\";\n    notificationMessage =\n        `Approval required for ${$json.incident_id}. Assigned to ${$json.assignment_team}.`;\n}\nelse if ($json.classification_status === \"MANUAL_REVIEW\") {\n    notificationType = \"MANUAL_TRIAGE\";\n    notificationMessage =\n        `Manual triage required for ${$json.incident_id}.`;\n}\n\nreturn {\n    json: {\n        ...$json,\n\n        notification: {\n            required: notificationRequired,\n            type: notificationType,\n            message: notificationMessage\n        },\n\n        execution_log: {\n            incident_id: $json.incident_id,\n            validation_status: \"PASSED\",\n            classification_status: $json.classification_status,\n            routing_result: $json.routing_result,\n            human_review_required: $json.human_review_required,\n            escalation_required: $json.escalation_required,\n            execution_status: \"PROCESSED\"\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "7076b7d5-85d8-494a-a4cc-1f6f0a19472e",
+      "name": "Prepare Notification and Execution Log"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate and Normalize Incident",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Normalize Incident": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Classify Incident and Set Priority",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Incident and Set Priority": {
+      "main": [
+        [
+          {
+            "node": "Assign Incident Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign Incident Team": {
+      "main": [
+        [
+          {
+            "node": "Determine Review and Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Determine Review and Escalation": {
+      "main": [
+        [
+          {
+            "node": "Prepare Notification and Execution Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Notification and Execution Log": {
+      "main": [
+        [
+          {
+            "node": "Return Validation Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c79ec92d-a0a3-4cee-ab0d-404dc6ada0c8",
+  "meta": {
+    "instanceId": "cbfc5e226e6bbeb40fca0cddc7c3da24e27fd1125b510652f03f0428bff07c66"
+  },
+  "nodeGroups": [],
+  "id": "Po9bnGgHx59rjeGd",
+  "tags": []
+}

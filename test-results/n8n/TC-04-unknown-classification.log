@@ -1,0 +1,14 @@
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100    662 100    503 100    159   1652    522                              0100    662 100    503 100    159   1651    522                              0100    662 100    503 100    159   1651    521                              0
+HTTP/1.1 200 OK
+Content-Security-Policy: sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols
+Content-Type: application/json; charset=utf-8
+Content-Length: 503
+ETag: W/"1f7-Gm/IFRoLh8uzd0EPnKswIdVrXPE"
+Vary: Accept-Encoding
+Date: Thu, 24 Dec 2026 09:38:01 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"processed","incident_id":"DEMO-004","category":"Unclassified","priority":"Unassigned","classification_status":"MANUAL_REVIEW","assignment_team":"Service Desk - Manual Triage","routing_result":"MANUAL_REVIEW","human_review_required":true,"review_reason":"Incident could not be classified automatically","escalation_required":false,"escalation_level":"NONE","notification":{"required":true,"type":"MANUAL_TRIAGE","message":"Manual triage required for DEMO-004."},"execution_status":"PROCESSED"}

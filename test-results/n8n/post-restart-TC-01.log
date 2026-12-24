@@ -1,0 +1,14 @@
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100    690 100    540 100    150    850    236                              0100    690 100    540 100    150    850    236                              0100    690 100    540 100    150    850    236                              0
+HTTP/1.1 200 OK
+Content-Security-Policy: sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols
+Content-Type: application/json; charset=utf-8
+Content-Length: 540
+ETag: W/"21c-D7/DHavqJDr8K4XlJY4OayHU9Nc"
+Vary: Accept-Encoding
+Date: Thu, 24 Dec 2026 09:47:42 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"processed","incident_id":"DEMO-001","category":"Service Outage","priority":"High","classification_status":"CLASSIFIED","assignment_team":"Platform Operations","routing_result":"ROUTED","human_review_required":true,"review_reason":"High-priority service outage requires human oversight","escalation_required":true,"escalation_level":"IMMEDIATE","notification":{"required":true,"type":"URGENT_ESCALATION","message":"URGENT: DEMO-001 - High-priority service outage. Assigned to Platform Operations."},"execution_status":"PROCESSED"}

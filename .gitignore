@@ -1,0 +1,22 @@
+# CMake build output
+build/
+cmake-build-*/
+
+# Compiled binaries and object files
+*.o
+*.a
+*.so
+*.out
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+#temp files
+*.zip temp/ 
+system_info.sh 
+wsl_info.sh 
+docker_inspection.sh
+temp.sh
