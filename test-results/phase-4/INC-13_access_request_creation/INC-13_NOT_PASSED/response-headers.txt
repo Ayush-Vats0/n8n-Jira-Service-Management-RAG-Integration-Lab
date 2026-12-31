@@ -1,0 +1,10 @@
+HTTP/1.1 502 Bad Gateway
+Content-Security-Policy: sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols
+Content-Type: application/json; charset=utf-8
+Content-Length: 575
+ETag: W/"23f-SW/35lP+Bu+9x7H+w9Q7Ftho1ZM"
+Vary: Accept-Encoding
+Date: Tue, 29 Dec 2026 09:29:44 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+

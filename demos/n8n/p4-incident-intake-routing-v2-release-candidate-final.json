@@ -1,0 +1,2529 @@
+{
+  "name": "P4 - IT Incident Intake and Routing V2 - Release Candidate",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "incident-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        848
+      ],
+      "id": "28c56108-d77e-46df-8947-e190159d17c5",
+      "name": "Webhook",
+      "webhookId": "3caeb4c3-31df-43a8-bf11-da55da9bbdbd"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst payload = $json.body ?? $json;\n\nconst requiredFields = [\n    \"incident_id\",\n    \"description\",\n    \"source\",\n    \"requester\"\n];\n\nconst errors = [];\n\nfor (const field of requiredFields) {\n    if (\n        typeof payload[field] !== \"string\" ||\n        payload[field].trim().length === 0\n    ) {\n        errors.push(`Missing or invalid field: ${field}`);\n    }\n}\n\nconst normalized = {\n    incident_id:\n        typeof payload.incident_id === \"string\"\n            ? payload.incident_id.trim()\n            : \"\",\n\n    description:\n        typeof payload.description === \"string\"\n            ? payload.description.trim()\n            : \"\",\n\n    source:\n        typeof payload.source === \"string\"\n            ? payload.source.trim()\n            : \"\",\n\n    requester:\n        typeof payload.requester === \"string\"\n            ? payload.requester.trim()\n            : \"\",\n\n    // Preserve optional request-specific data for downstream validation.\n    request_details: payload.request_details\n};\n\nreturn {\n    json: {\n        ...normalized,\n\n        validation: {\n            is_valid: errors.length === 0,\n            errors: errors\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        848
+      ],
+      "id": "da89116a-6c5d-4210-abfa-2e97d074afdb",
+      "name": "Validate and Normalize Incident"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3fe17df2-2216-4866-b1a7-7c7333fd977d",
+              "leftValue": "={{ $json.validation.is_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        848
+      ],
+      "id": "42b18734-b537-4d6a-85cd-af99a57da008",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({\n  status: \"created\",\n  incident_id: $json.incident_id,\n  category: $json.category,\n  priority: $json.priority,\n  classification_status: $json.classification_status,\n  assignment_team: $json.assignment_team,\n  routing_result: $json.routing_result,\n  human_review_required: $json.human_review_required,\n  review_reason: $json.review_reason,\n  escalation_required: $json.escalation_required,\n  escalation_level: $json.escalation_level,\n  notification: $json.notification,\n  execution_status: \"COMPLETED\",\n  jira_issue_key: $json.jsm_result.issue_key,\n  jira_issue_id: $json.jsm_result.issue_id,\n  request_type: $json.idempotency.request_type\n}) }}",
+        "options": {
+          "responseCode": 201
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        6048,
+        368
+      ],
+      "id": "586616eb-6dee-4f23-ae0d-bcaa7d26b63b",
+      "name": "Return Validation Success"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"rejected\",\n  \"incident_id\": \"{{ $json.incident_id }}\",\n  \"message\": \"Incident payload validation failed\",\n  \"errors\": {{ JSON.stringify($json.validation.errors) }}\n}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        944
+      ],
+      "id": "d281c9ef-643c-40f3-a53c-026a2833ef83",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const description = ($json.description ?? \"\").toLowerCase();\n\nlet category = \"Unclassified\";\nlet priority = \"Unassigned\";\nlet classificationStatus = \"MANUAL_REVIEW\";\n\n// Rule 1: Service outage\nif (\n    /\\b(unavailable|outage|service down|application down|system down|not responding)\\b/.test(description)\n) {\n    category = \"Service Outage\";\n    priority = \"High\";\n    classificationStatus = \"CLASSIFIED\";\n}\n\n// Rule 2: Performance degradation\nelse if (\n    /\\b(slow|performance degradation|high latency|latency|slow response|response time)\\b/.test(description)\n) {\n    category = \"Performance\";\n    priority = \"Medium\";\n    classificationStatus = \"CLASSIFIED\";\n}\n\n// Rule 3: Access request\nelse if (\n    /\\b(access request|request access|user access|permission request|access permission)\\b/.test(description)\n) {\n    category = \"Access Request\";\n    priority = \"Low\";\n    classificationStatus = \"CLASSIFIED\";\n}\n\nreturn {\n    json: {\n        ...$json,\n        category,\n        priority,\n        classification_status: classificationStatus\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        752
+      ],
+      "id": "c1c41b8d-ddd7-4a98-b0a3-e001ec6ca26e",
+      "name": "Classify Incident and Set Priority"
+    },
+    {
+      "parameters": {
+        "jsCode": "let assignmentTeam = \"Unassigned\";\nlet routingResult = \"MANUAL_REVIEW\";\n\nswitch ($json.category) {\n    case \"Service Outage\":\n        assignmentTeam = \"Platform Operations\";\n        routingResult = \"ROUTED\";\n        break;\n\n    case \"Performance\":\n        assignmentTeam = \"Application Support\";\n        routingResult = \"ROUTED\";\n        break;\n\n    case \"Access Request\":\n        assignmentTeam = \"Identity / Access Support\";\n        routingResult = \"PENDING_APPROVAL\";\n        break;\n\n    case \"Unclassified\":\n    default:\n        assignmentTeam = \"Service Desk - Manual Triage\";\n        routingResult = \"MANUAL_REVIEW\";\n        break;\n}\n\nreturn {\n    json: {\n        ...$json,\n        assignment_team: assignmentTeam,\n        routing_result: routingResult\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        752
+      ],
+      "id": "0b2eed46-cdc0-4ce0-b31b-eedd1cc0d451",
+      "name": "Assign Incident Team"
+    },
+    {
+      "parameters": {
+        "jsCode": "let humanReviewRequired = false;\nlet reviewReason = \"No additional review required\";\n\nlet escalationRequired = false;\nlet escalationLevel = \"NONE\";\n\n// High-priority service outage\nif (\n    $json.category === \"Service Outage\" &&\n    $json.priority === \"High\"\n) {\n    humanReviewRequired = true;\n    reviewReason = \"High-priority service outage requires human oversight\";\n\n    escalationRequired = true;\n    escalationLevel = \"IMMEDIATE\";\n}\n\n// Access requests require approval\nelse if ($json.category === \"Access Request\") {\n    humanReviewRequired = true;\n    reviewReason = \"Access request requires human approval\";\n}\n\n// Unknown incidents require manual triage\nelse if ($json.classification_status === \"MANUAL_REVIEW\") {\n    humanReviewRequired = true;\n    reviewReason = \"Incident could not be classified automatically\";\n}\n\nreturn {\n    json: {\n        ...$json,\n        human_review_required: humanReviewRequired,\n        review_reason: reviewReason,\n        escalation_required: escalationRequired,\n        escalation_level: escalationLevel\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        752
+      ],
+      "id": "e704f55c-8b4a-4763-89c9-5d20f2d1d293",
+      "name": "Determine Review and Escalation"
+    },
+    {
+      "parameters": {
+        "jsCode": "const notificationRequired =\n    $json.escalation_required ||\n    $json.human_review_required;\n\nlet notificationType = \"NONE\";\nlet notificationMessage = \"No notification required\";\n\nif ($json.escalation_level === \"IMMEDIATE\") {\n    notificationType = \"URGENT_ESCALATION\";\n    notificationMessage =\n        `URGENT: ${$json.incident_id} - High-priority service outage. Assigned to ${$json.assignment_team}.`;\n}\nelse if ($json.routing_result === \"PENDING_APPROVAL\") {\n    notificationType = \"APPROVAL_REQUEST\";\n    notificationMessage =\n        `Approval required for ${$json.incident_id}. Assigned to ${$json.assignment_team}.`;\n}\nelse if ($json.classification_status === \"MANUAL_REVIEW\") {\n    notificationType = \"MANUAL_TRIAGE\";\n    notificationMessage =\n        `Manual triage required for ${$json.incident_id}.`;\n}\n\nreturn {\n    json: {\n        ...$json,\n\n        notification: {\n            required: notificationRequired,\n            type: notificationType,\n            message: notificationMessage\n        },\n\n        execution_log: {\n            incident_id: $json.incident_id,\n            validation_status: \"PASSED\",\n            classification_status: $json.classification_status,\n            routing_result: $json.routing_result,\n            human_review_required: $json.human_review_required,\n            escalation_required: $json.escalation_required,\n            execution_status: \"PROCESSING\"\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        656
+      ],
+      "id": "e0fe54c7-2072-48d1-97b2-bb71fdc9d0a8",
+      "name": "Prepare Notification and Execution Log"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst errors = [];\n\n// Access-specific validation\nif ($json.category === \"Access Request\") {\n    const details = $json.request_details;\n\n    if (!details || typeof details !== \"object\" || Array.isArray(details)) {\n        errors.push(\"Missing or invalid request_details object\");\n    } else {\n        if (\n            typeof details.system_resource !== \"string\" ||\n            details.system_resource.trim().length === 0\n        ) {\n            errors.push(\"Missing or invalid system_resource\");\n        }\n\n        const validAccessLevels = [\n            \"Read - Only\",\n            \"Standard\",\n            \"Administrator\"\n        ];\n\n        if (!validAccessLevels.includes(details.access_level)) {\n            errors.push(\"Missing or invalid access_level\");\n        }\n\n        const validDurations = [\n            \"Temporary\",\n            \"30 Days\",\n            \"90 Days\",\n            \"Permanent\"\n        ];\n\n        if (!validDurations.includes(details.request_duration)) {\n            errors.push(\"Missing or invalid request_duration\");\n        }\n\n        if (\n            typeof details.business_justification !== \"string\" ||\n            details.business_justification.trim().length === 0\n        ) {\n            errors.push(\"Missing or invalid business_justification\");\n        }\n    }\n}\n\nreturn {\n    json: {\n        ...$json,\n        request_details_validation: {\n            is_valid: errors.length === 0,\n            errors\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        752
+      ],
+      "id": "d9accacc-56ed-4555-8b96-71d695866650",
+      "name": "Validate Request-Type Details"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "79ccf8bc-84f4-465e-a97e-875592cb52d6",
+              "leftValue": "={{ $json.request_details_validation.is_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1568,
+        752
+      ],
+      "id": "48f3bfd4-92b7-4a18-80e6-ff8d19c78cb4",
+      "name": "If Request Details Valid"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({\n  status: \"rejected\",\n  incident_id: $json.incident_id,\n  reason: \"Invalid request-specific details\",\n  errors: $json.request_details_validation.errors\n}) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1792,
+        848
+      ],
+      "id": "52b07c9e-2dfd-4b4d-b709-d5cab90fce8d",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst requestDetails = $json.request_details ?? null;\n\nconst canonicalPayload = {\n    incident_id: $json.incident_id,\n    description: $json.description,\n    source: $json.source,\n    requester: $json.requester,\n    request_details: requestDetails\n        ? {\n            system_resource: requestDetails.system_resource ?? \"\",\n            access_level: requestDetails.access_level ?? \"\",\n            request_duration: requestDetails.request_duration ?? \"\",\n            business_justification: requestDetails.business_justification ?? \"\"\n        }\n        : null\n};\n\nconst businessKey = `${$json.source}:${$json.incident_id}`;\n\nconst payloadSignature = JSON.stringify(canonicalPayload);\n\nconst requestType =\n    $json.category === \"Access Request\" ? \"2\" : \"8\";\n\nreturn {\n    json: {\n        ...$json,\n        idempotency: {\n            business_key: businessKey,\n            payload_signature: payloadSignature,\n            status: \"PENDING\",\n            request_type: requestType,\n            jira_issue_key: \"\",\n            jira_issue_id: \"\",\n            attempt_count: 1,\n            last_error: \"\"\n        }\n    }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        752
+      ],
+      "id": "b079c7f7-786f-468f-a4d4-3eb97a9a6b36",
+      "name": "Build Idempotency Record"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "J1hFJmkRaVQyP1Mt",
+          "mode": "list",
+          "cachedResultName": "incident_idempotency",
+          "cachedResultUrl": "/projects/6QTmBWFU8OhbodS1/datatables/J1hFJmkRaVQyP1Mt"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "business_key",
+              "keyValue": "={{ $json.idempotency.business_key }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2464,
+        752
+      ],
+      "id": "c926ba52-075c-41cd-ba3b-bcc78827ae7c",
+      "name": "Lookup Existing Incident",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c95605d9-b4b3-4227-8c76-c1ce9c633014",
+              "leftValue": "={{ $json.idempotency_decision.decision }}",
+              "rightValue": "NEW_REQUEST",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2912,
+        752
+      ],
+      "id": "98bcceb5-6ed7-435f-8188-e0ac6d5e8b8b",
+      "name": "Route Idempotency Decision"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "J1hFJmkRaVQyP1Mt",
+          "mode": "list",
+          "cachedResultName": "incident_idempotency",
+          "cachedResultUrl": "/projects/6QTmBWFU8OhbodS1/datatables/J1hFJmkRaVQyP1Mt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "business_key": "={{ $json.idempotency.business_key }}",
+            "payload_signature": "={{ $json.idempotency.payload_signature }}",
+            "status": "PROCESSING",
+            "request_type": "={{ $json.idempotency.request_type }}",
+            "attempt_count": 1,
+            "jira_issue_key": "={{ '' }}",
+            "last_error": "={{ '' }}",
+            "jira_issue_id": "={{ '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "business_key",
+              "displayName": "business_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payload_signature",
+              "displayName": "payload_signature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "request_type",
+              "displayName": "request_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "jira_issue_key",
+              "displayName": "jira_issue_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "jira_issue_id",
+              "displayName": "jira_issue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_error",
+              "displayName": "last_error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3136,
+        416
+      ],
+      "id": "6ff0c8f2-9c76-4f02-a4f9-c7d89bce52f9",
+      "name": "Insert Idempotency Record"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.idempotency_decision.decision }}",
+                    "rightValue": "RETURN_EXISTING",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "b39b8cd7-411d-4bc6-a56f-ba4fb0f90216"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "74410548-8cfb-42b1-b2d3-d166ea6d9585",
+                    "leftValue": "={{ $json.idempotency_decision.decision }}",
+                    "rightValue": "CONFLICT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "1e8482e0-aae8-4272-9431-64eda4794742",
+                    "leftValue": "={{ $json.idempotency_decision.decision }}",
+                    "rightValue": "IN_PROGRESS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        3136,
+        928
+      ],
+      "id": "90bbecd1-518d-4ac6-b4a8-a675c57aa17a",
+      "name": "Route Existing Idempotency State"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({\n  status: \"in_progress\",\n  incident_id: $json.incident_id,\n  message: \"A request with this incident ID is already being processed. No duplicate request was created.\",\n  business_key: $json.idempotency.business_key\n}) }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3360,
+        1056
+      ],
+      "id": "52092208-301a-45d0-bf66-c2c87e93a699",
+      "name": "Respond - Request In Progress"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({\n  status: \"conflict\",\n  incident_id: $json.incident_id,\n  business_key: $json.idempotency.business_key,\n  message: \"This incident ID already exists with a different payload. A new Jira request was not created.\",\n  reason: $json.idempotency_decision.reason\n}) }}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3360,
+        624
+      ],
+      "id": "51c335fc-5bbf-4456-83d9-b8c15b6176d3",
+      "name": "Respond - Idempotency Conflict"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({\n  status: \"already_completed\",\n  incident_id: $json.incident_id,\n  business_key: $json.idempotency.business_key,\n  message: \"This incident was already processed. No duplicate Jira request was created.\",\n  jira_issue_key: $json.idempotency_decision.existing_issue_key,\n  jira_issue_id: $json.idempotency_decision.existing_issue_id\n}) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3360,
+        864
+      ],
+      "id": "aa5d9f8c-ab92-42b4-a13f-bca3fd24118b",
+      "name": "Respond - Existing Incident"
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $(\"Build Idempotency Record\").item.json;\nconst insertedRecord = $json;\n\nreturn {\n    json: {\n        ...original,\n        idempotency_record: {\n            row_id: insertedRecord.id,\n            business_key: insertedRecord.business_key,\n            status: insertedRecord.status,\n            request_type: insertedRecord.request_type\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        416
+      ],
+      "id": "9695f238-63d4-4e2c-a97d-c02909450d09",
+      "name": "Restore Incident Context"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.idempotency_record.request_type }}",
+                    "rightValue": "8",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f7a46e5c-020c-4a07-a03b-eba75104ec86"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "a5db5fe4-c995-49ba-bd1f-58a699b46de8",
+                    "leftValue": "={{ $json.idempotency_record.request_type }}",
+                    "rightValue": "2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        3584,
+        416
+      ],
+      "id": "9fcd5ad4-1b71-4169-9c08-d27c55917419",
+      "name": "Route JSM Request Type"
+    },
+    {
+      "parameters": {
+        "jsCode": "const impactMap = {\n    \"Service Outage\": \"10000\",\n    \"Performance\": \"10002\",\n    \"Access Request\": \"10003\",\n    \"Unclassified\": \"10003\"\n};\n\nconst urgencyMap = {\n    \"High\": \"10021\",\n    \"Medium\": \"10022\",\n    \"Low\": \"10023\"\n};\n\nconst categoryMap = {\n    \"Service Outage\": \"10032\",\n    \"Performance\": \"10033\",\n    \"Access Request\": \"10034\",\n    \"Unclassified\": \"10035\"\n};\n\nconst priority = $json.priority;\n\nif (!urgencyMap[priority]) {\n    throw new Error(`Unsupported urgency: ${priority}`);\n}\n\nreturn {\n    json: {\n        ...$json,\n        jsm_request: {\n            serviceDeskId: \"1\",\n            requestTypeId: \"8\",\n            requestFieldValues: {\n                summary: `${$json.incident_id} - ${$json.category}`,\n                description: $json.description,\n                customfield_10058: $json.incident_id,\n                customfield_10059: $json.source,\n                customfield_10060: {\n                    id: categoryMap[$json.category]\n                },\n                customfield_10051: {\n                    id: urgencyMap[priority]\n                },\n                customfield_10004: {\n                    id: impactMap[$json.category]\n                }\n            }\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3808,
+        272
+      ],
+      "id": "4775e747-a68e-4176-ac2e-cbb18fdcb5a9",
+      "name": "Prepare Incident Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const details = $json.request_details;\n\nconst accessLevelMap = {\n    \"Read - Only\": \"10036\",\n    \"Administrator\": \"10037\",\n    \"Standard\": \"10038\"\n};\n\nconst durationMap = {\n    \"Temporary\": \"10039\",\n    \"30 Days\": \"10040\",\n    \"90 Days\": \"10041\",\n    \"Permanent\": \"10042\"\n};\n\nif (!details || typeof details !== \"object\") {\n    throw new Error(\"Missing access request details\");\n}\n\nif (!accessLevelMap[details.access_level]) {\n    throw new Error(`Unsupported access level: ${details.access_level}`);\n}\n\nif (!durationMap[details.request_duration]) {\n    throw new Error(`Unsupported request duration: ${details.request_duration}`);\n}\nreturn {\n    json: {\n        ...$json,\n        jsm_request: {\n            serviceDeskId: \"1\",\n            requestTypeId: \"2\",\n            requestFieldValues: {\n                summary: `${$json.incident_id} - Access Request`,\n                description: $json.description,\n                customfield_10058: $json.incident_id,\n                customfield_10061: details.system_resource,\n                customfield_10062: {\n                    id: accessLevelMap[details.access_level]\n                },\n                customfield_10064: {\n                    id: durationMap[details.request_duration]\n                },\n                customfield_10063: details.business_justification\n            }\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3808,
+        608
+      ],
+      "id": "2d474427-9723-4f90-b941-8f84111eac82",
+      "name": "Prepare Access Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://multi-platform-automation-lab.atlassian.net/rest/servicedeskapi/request",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.jsm_request }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4032,
+        272
+      ],
+      "id": "e2f5f1d1-2f24-474a-8b4b-b49fa20340b6",
+      "name": "JSM Create Incident",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "0G6qssVe9WjTzVq9",
+          "name": "JSM - Project4 API Authentication"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://multi-platform-automation-lab.atlassian.net/rest/servicedeskapi/request",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.jsm_request }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4032,
+        608
+      ],
+      "id": "8579c4d9-a2de-496c-bdf4-8846635579c2",
+      "name": "JSM Create Access Request",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "0G6qssVe9WjTzVq9",
+          "name": "JSM - Project4 API Authentication"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $(\"Prepare Incident Request\").item.json;\nconst jsmResponse = $json;\n\nconst issueKey = jsmResponse.issueKey;\nconst issueId = jsmResponse.issueId;\n\nif (!issueKey || !issueId) {\n    throw new Error(\n        \"JSM response is missing issueKey or issueId. Cannot mark the request as completed.\"\n    );\n}\n\nreturn {\n    json: {\n        ...original,\n        jsm_result: {\n            issue_key: String(issueKey),\n            issue_id: String(issueId),\n            creation_status: \"CREATED\"\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4256,
+        224
+      ],
+      "id": "4ecb7681-a912-4013-8f7f-4e0044408634",
+      "name": "Restore Incident Context After JSM"
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $(\"Prepare Access Request\").item.json;\nconst jsmResponse = $json;\n\nconst issueKey = jsmResponse.issueKey;\nconst issueId = jsmResponse.issueId;\n\nif (!issueKey || !issueId) {\n    throw new Error(\n        \"JSM response is missing issueKey or issueId. Cannot mark the request as completed.\"\n    );\n}\n\nreturn {\n    json: {\n        ...original,\n        jsm_result: {\n            issue_key: String(issueKey),\n            issue_id: String(issueId),\n            creation_status: \"CREATED\"\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4256,
+        656
+      ],
+      "id": "8d85f442-4eb4-4380-86d1-90995ada4702",
+      "name": "Restore Access Context After JSM"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "J1hFJmkRaVQyP1Mt",
+          "mode": "list",
+          "cachedResultName": "incident_idempotency",
+          "cachedResultUrl": "/projects/6QTmBWFU8OhbodS1/datatables/J1hFJmkRaVQyP1Mt"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.idempotency_record.row_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "COMPLETED",
+            "jira_issue_key": "={{ $json.jsm_result.issue_key }}",
+            "jira_issue_id": "={{ $json.jsm_result.issue_id }}",
+            "last_error": "={{ '' }}",
+            "business_key": "={{ $json.idempotency.business_key }}",
+            "payload_signature": "={{ $json.idempotency.payload_signature }}",
+            "request_type": "={{ $json.idempotency.request_type }}",
+            "attempt_count": "={{ $json.idempotency.attempt_count }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "business_key",
+              "displayName": "business_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payload_signature",
+              "displayName": "payload_signature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "request_type",
+              "displayName": "request_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "jira_issue_key",
+              "displayName": "jira_issue_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "jira_issue_id",
+              "displayName": "jira_issue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_error",
+              "displayName": "last_error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4480,
+        368
+      ],
+      "id": "f023e145-b4c1-4fc7-be8e-9ca7ff2acb7f",
+      "name": "Update Idempotency Record - JSM Success",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const incident = $(\"Restore Incident Context After JSM\").isExecuted\n    ? $(\"Restore Incident Context After JSM\").item.json\n    : $(\"Restore Access Context After JSM\").item.json;\n\nreturn {\n    json: {\n        ...incident,\n        execution_log: {\n            ...incident.execution_log,\n            execution_status: \"COMPLETED\"\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4704,
+        368
+      ],
+      "id": "9f3553fd-1ecc-4d8c-a272-771830c43f1c",
+      "name": "Prepare Final JSM Success Response"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const incident = $(\"Prepare Incident Request\").isExecuted\n    ? $(\"Prepare Incident Request\").item.json\n    : $(\"Prepare Access Request\").item.json;\n\nconst errorData = $json;\n\nconst errorMessage =\n    errorData.error?.message ??\n    errorData.details?.message ??\n    errorData.message ??\n    errorData.description ??\n    \"Unknown JSM API error\";\n\nconst rawStatusCode =\n    errorData.error?.status ??\n    errorData.error?.statusCode ??\n    errorData.details?.httpCode ??\n    errorData.statusCode ??\n    errorData.httpCode ??\n    null;\n\nconst statusCode = rawStatusCode !== null\n    ? Number(rawStatusCode)\n    : null;\n\nconst isDefiniteFailure =\n    statusCode !== null &&\n    statusCode >= 400 &&\n    statusCode < 500 &&\n    statusCode !== 408;\n\nreturn {\n    json: {\n        ...incident,\n        jsm_failure: {\n            creation_status: isDefiniteFailure\n                ? \"FAILED\"\n                : \"REQUIRES_RECONCILIATION\",\n            error_message: String(errorMessage),\n            status_code: statusCode\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4256,
+        464
+      ],
+      "id": "63721b48-b0d6-40f1-b9af-e79de85b18a5",
+      "name": "Normalize JSM Creation Error"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "J1hFJmkRaVQyP1Mt",
+          "mode": "list",
+          "cachedResultName": "incident_idempotency",
+          "cachedResultUrl": "/projects/6QTmBWFU8OhbodS1/datatables/J1hFJmkRaVQyP1Mt"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.idempotency_record.row_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "business_key": "={{ $json.idempotency.business_key }}",
+            "payload_signature": "={{ $json.idempotency.payload_signature }}",
+            "request_type": "={{ $json.idempotency.request_type }}",
+            "attempt_count": "={{ $json.idempotency.attempt_count }}",
+            "last_error": "={{ $json.jsm_failure.error_message }}",
+            "status": "={{ $json.jsm_failure.creation_status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "business_key",
+              "displayName": "business_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payload_signature",
+              "displayName": "payload_signature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "request_type",
+              "displayName": "request_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "jira_issue_key",
+              "displayName": "jira_issue_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "jira_issue_id",
+              "displayName": "jira_issue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_error",
+              "displayName": "last_error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4704,
+        1520
+      ],
+      "id": "ce1dbbf4-40b7-4e95-b742-97c5c7b1b6f6",
+      "name": "Update Idempotency Record - JSM Failure"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const incident = $(\"Normalize JSM Creation Error\").first().json;\nconst record = $json;\n\nreturn {\n    json: {\n        status: \"failed\",\n        incident_id: incident.incident_id,\n        request_type: record.request_type,\n        execution_status: \"FAILED\",\n        jira_issue_key: record.jira_issue_key || null,\n        reconciliation_required: false,\n        error: {\n            message:\n                incident.jsm_failure?.error_message ??\n                record.last_error ??\n                \"Unknown JSM creation error\",\n            status_code:\n                incident.jsm_failure?.status_code ?? null\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4928,
+        1520
+      ],
+      "id": "de34063c-7597-4f4f-aa54-694f428dc5d9",
+      "name": "Prepare JSM Failure Response"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        5152,
+        1520
+      ],
+      "id": "1076ed2f-1475-4b48-bc90-8501831c3401",
+      "name": "Return JSM Creation Failure"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "90477666-57cc-457d-8ff9-9378d16d06fc",
+              "leftValue": "={{ $json.jsm_failure.creation_status }}",
+              "rightValue": "REQUIRES_RECONCILIATION",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        4480,
+        880
+      ],
+      "id": "6d901462-d8fb-4b95-99f8-25f9f8d4d2d2",
+      "name": "IF - JSM Outcome Requires Reconciliation"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://multi-platform-automation-lab.atlassian.net/rest/api/3/search/jql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    \"jql\": \"project = ITSMP4 AND cf[10058] ~ \\\"\" + $json.incident_id + \"\\\"\",\n    \"maxResults\": 10,\n    \"fields\": [\n      \"summary\",\n      \"customfield_10058\"\n    ]\n  }\n}}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        6272,
+        1184
+      ],
+      "id": "102dc686-4a07-4a2e-a52b-50b10faa41f6",
+      "name": "JSM - Reconciliation Lookup",
+      "alwaysOutputData": false,
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "0G6qssVe9WjTzVq9",
+          "name": "JSM - Project4 API Authentication"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6f894822-6d71-43f7-8382-257e96015b32",
+              "leftValue": "={{ $json.issues.length }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        5152,
+        608
+      ],
+      "id": "962bc629-6396-4479-9624-e8a57a4c060c",
+      "name": "IF - Jira Issue Found"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const lookup = $json;\n\nconst incident = $(\"Normalize JSM Creation Error\").first().json;\n\nconst matches = lookup.issues ?? [];\n\nif (matches.length !== 1) {\n    throw new Error(\n        `Expected exactly one Jira issue, found ${matches.length}`\n    );\n}\n\nconst issue = matches[0];\n\nreturn {\n    json: {\n        ...incident,\n\n        jira_reconciliation: {\n            status: \"FOUND\",\n            jira_issue_key: issue.key,\n            jira_issue_id: issue.id,\n            summary: issue.fields?.summary ?? null\n        },\n\n        jira_issue_key: issue.key,\n        jira_issue_id: issue.id\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5376,
+        592
+      ],
+      "id": "9c4c00d3-7a81-4649-a758-84302cee3584",
+      "name": "Recover Jira Issue Details"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "J1hFJmkRaVQyP1Mt",
+          "mode": "list",
+          "cachedResultName": "incident_idempotency",
+          "cachedResultUrl": "/projects/6QTmBWFU8OhbodS1/datatables/J1hFJmkRaVQyP1Mt"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.idempotency_record.row_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "COMPLETED",
+            "last_error": "={{ '' }}",
+            "business_key": "={{ $json.idempotency.business_key }}",
+            "payload_signature": "={{ $json.idempotency.payload_signature }}",
+            "request_type": "={{ $json.idempotency.request_type }}",
+            "attempt_count": "={{ $json.idempotency.attempt_count }}",
+            "jira_issue_key": "={{ $json.jira_issue_key }}",
+            "jira_issue_id": "={{ $json.jira_issue_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "business_key",
+              "displayName": "business_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payload_signature",
+              "displayName": "payload_signature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "request_type",
+              "displayName": "request_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "jira_issue_key",
+              "displayName": "jira_issue_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "jira_issue_id",
+              "displayName": "jira_issue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_error",
+              "displayName": "last_error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5600,
+        592
+      ],
+      "id": "8fc6ae22-81d0-45e1-b46d-67af50913c4b",
+      "name": "Update Idempotency Record - JSM Reconciled",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const incident = $(\"Recover Jira Issue Details\").first().json;\n\nreturn {\n    json: {\n        ...incident,\n\n        jsm_result: {\n            ...(incident.jsm_result ?? {}),\n            issue_key: incident.jira_issue_key,\n            issue_id: incident.jira_issue_id\n        },\n\n        jira_reconciliation: {\n            ...incident.jira_reconciliation,\n            status: \"FOUND\"\n        },\n\n        execution_log: {\n            ...incident.execution_log,\n            execution_status: \"COMPLETED\"\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5824,
+        592
+      ],
+      "id": "0ebcaf3e-d88d-402d-96fc-640ab0464a4d",
+      "name": "Prepare Final JSM Reconciliation Response"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const lookup = $json;\nconst incident = $(\"Normalize JSM Creation Error\").first().json;\n\nconst matches = lookup.issues ?? [];\n\nconst reason = matches.length === 0\n    ? \"No matching Jira issue found during reconciliation lookup.\"\n    : `Multiple matching Jira issues found (${matches.length}). Manual investigation required.`;\n\nreturn {\n    json: {\n        ...incident,\n\n        jsm_failure: {\n            ...incident.jsm_failure,\n            creation_status: \"REQUIRES_RECONCILIATION\",\n            error_message: `${incident.jsm_failure?.error_message ?? \"Ambiguous JSM creation outcome\"} | Reconciliation: ${reason}`\n        },\n\n        jira_reconciliation: {\n            status: matches.length === 0 ? \"NOT_FOUND\" : \"MULTIPLE_MATCHES\",\n            match_count: matches.length\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6048,
+        848
+      ],
+      "id": "c86599f2-fd21-4c54-ad33-822d32508b08",
+      "name": "Prepare JSM Reconciliation Pending"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "J1hFJmkRaVQyP1Mt",
+          "mode": "list",
+          "cachedResultName": "incident_idempotency",
+          "cachedResultUrl": "/projects/6QTmBWFU8OhbodS1/datatables/J1hFJmkRaVQyP1Mt"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.idempotency_record.row_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "business_key": "={{ $json.idempotency.business_key }}",
+            "payload_signature": "={{ $json.idempotency.payload_signature }}",
+            "request_type": "={{ $json.idempotency.request_type }}",
+            "attempt_count": "={{ $json.idempotency.attempt_count }}",
+            "jira_issue_key": "={{ $json.idempotency_record.jira_issue_key ?? '' }}",
+            "jira_issue_id": "={{ $json.idempotency_record.jira_issue_id ?? '' }}",
+            "last_error": "={{ $json.jsm_failure.error_message }}",
+            "status": "={{ $json.jsm_failure.creation_status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "business_key",
+              "displayName": "business_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payload_signature",
+              "displayName": "payload_signature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "request_type",
+              "displayName": "request_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "jira_issue_key",
+              "displayName": "jira_issue_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "jira_issue_id",
+              "displayName": "jira_issue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_error",
+              "displayName": "last_error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        6720,
+        848
+      ],
+      "id": "5ea431b3-d233-4650-a449-b0abc22f745d",
+      "name": "Update Idempotency Record - JSM Pending",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const incident = $(\"Prepare JSM Lookup Failure\").isExecuted\n    ? $(\"Prepare JSM Lookup Failure\").first().json\n    : $(\"Prepare JSM Reconciliation Pending\").first().json;\n\nreturn {\n    json: {\n        status: \"requires_reconciliation\",\n        incident_id: incident.incident_id,\n        request_type: incident.idempotency.request_type,\n        execution_status: \"REQUIRES_RECONCILIATION\",\n        jira_reconciliation: incident.jira_reconciliation,\n        error: {\n            message: incident.jsm_failure.error_message,\n            status_code: incident.jsm_failure.status_code ?? null\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6944,
+        848
+      ],
+      "id": "053379f6-490b-4f2a-97d3-c2913b2ed66d",
+      "name": "Prepare JSM Reconciliation Pending Response"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        7168,
+        848
+      ],
+      "id": "fcc89439-634e-4ecc-9a25-14f1700c3d8e",
+      "name": "Return JSM Reconciliation Pending"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const incident = $(\"Normalize JSM Creation Error\").first().json;\nconst lookupError = $json;\n\nconst message =\n    lookupError.error?.message ??\n    lookupError.message ??\n    lookupError.description ??\n    \"Jira reconciliation lookup failed.\";\n\nconst rawStatus =\n    lookupError.error?.status ??\n    lookupError.error?.statusCode ??\n    lookupError.statusCode ??\n    lookupError.httpCode ??\n    null;\n\nreturn {\n    json: {\n        ...incident,\n\n        jsm_failure: {\n            ...incident.jsm_failure,\n            creation_status: \"REQUIRES_RECONCILIATION\",\n            error_message:\n                `${incident.jsm_failure?.error_message ?? \"Ambiguous JSM creation outcome\"} | Jira lookup failed: ${message}`,\n            status_code: rawStatus !== null ? Number(rawStatus) : null\n        },\n\n        jira_reconciliation: {\n            status: \"LOOKUP_FAILED\",\n            match_count: null,\n            lookup_error: String(message)\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6496,
+        1184
+      ],
+      "id": "e6a9b8b0-1fc9-4923-bb2c-d70ae2f70a08",
+      "name": "Prepare JSM Lookup Failure"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return {\n    json: {\n        error: {\n            name: \"AxiosError\",\n            code: \"ETIMEDOUT\",\n            message: \"Simulated client timeout: Jira created the request, but the client did not receive the response.\",\n            status: 408\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6e043790-88c3-4815-98f2-17aba34a33ea",
+      "name": "Simulate JSM Client Timeout"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst lookup = $json;\n\nconst original = $(\"Build Idempotency Record\").item.json;\n\nconst recordExists =\n    typeof lookup.business_key === \"string\" &&\n    lookup.business_key.length > 0;\n\nlet decision = \"NEW_REQUEST\";\nlet reason = \"No existing record found\";\n\nif (recordExists) {\n    if (\n        lookup.payload_signature !==\n        original.idempotency.payload_signature\n    ) {\n        decision = \"CONFLICT\";\n        reason = \"Same business key received with different payload\";\n    } else if (lookup.status === \"COMPLETED\") {\n        decision = \"RETURN_EXISTING\";\n        reason = \"Identical request already completed\";\n    } else {\n        decision = \"IN_PROGRESS\";\n        reason = \"Matching request exists but is not completed\";\n    }\n}\n\nreturn {\n    json: {\n        ...original,\n        idempotency_decision: {\n            decision,\n            reason,\n            existing_issue_key: lookup.jira_issue_key ?? \"\",\n            existing_issue_id: lookup.jira_issue_id ?? \"\"\n        }\n    }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        752
+      ],
+      "id": "e6f483bb-83df-4d20-8665-dc3cd25f6324",
+      "name": "Evaluate Idempotency Decision"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return {\n    json: {\n        ...$json,\n        reconciliation_retry: {\n            attempt: 1,\n            max_attempts: 3,\n            wait_seconds: 2\n        }\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4704,
+        880
+      ],
+      "id": "5e1d7521-2fca-49cb-87dc-6efc9e52ffe0",
+      "name": "Initialize Reconciliation Retry"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        4928,
+        832
+      ],
+      "id": "a543fa6b-6f62-445e-bfce-75108dfa36f6",
+      "name": "Merge Reconciliation Context"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "91d0c967-a10b-4423-b218-f16ba0fb3b85",
+              "leftValue": "={{ $json.issues.length }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        5376,
+        848
+      ],
+      "id": "14fa632b-3a68-4270-a7d6-a4738effa532",
+      "name": "IF - Multiple Jira Issues Found"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const retry = $json.reconciliation_retry;\n\nif (!retry) {\n    throw new Error(\"Reconciliation retry state is missing.\");\n}\n\nconst attempt = Number(retry.attempt);\nconst maxAttempts = Number(retry.max_attempts);\n\nif (!Number.isInteger(attempt) || !Number.isInteger(maxAttempts)) {\n    throw new Error(\"Invalid reconciliation retry configuration.\");\n}\n\nconst shouldRetry = attempt < maxAttempts;\n\nreturn {\n    json: {\n        ...$json,\n        reconciliation_retry: {\n            ...retry,\n            attempt: shouldRetry ? attempt + 1 : attempt,\n            exhausted: !shouldRetry\n        },\n        reconciliation_retry_decision: shouldRetry\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5600,
+        976
+      ],
+      "id": "51d5cf28-4a49-4352-8944-ceb7d5738dae",
+      "name": "Advance Reconciliation Retry"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "89c38660-c89b-4c50-b1e4-ee80465f7175",
+              "leftValue": "={{ $json.reconciliation_retry_decision }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        5824,
+        976
+      ],
+      "id": "722432e4-421f-4b92-92a7-0b86eb4cfddb",
+      "name": "IF - Reconciliation Retry Allowed"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.3,
+      "position": [
+        6048,
+        1088
+      ],
+      "id": "9194ed25-15c2-412b-99ac-f53e63ac6469",
+      "name": "Wait - Jira Reconciliation Retry",
+      "webhookId": "f3c91350-3a9d-4646-92a2-c76da33a3ecb"
+    },
+    {
+      "parameters": {
+        "fromEmail": "automation@example.test",
+        "toEmail": "it-support@example.test",
+        "subject": "={{ `JSM request created: ${$json.incident_id} - ${$json.jsm_result.issue_key}` }}",
+        "emailFormat": "text",
+        "text": "={{\n[\n    \"IT SUPPORT — REQUEST CREATED\",\n    \"\",\n    `Incident ID: ${$json.incident_id ?? \"Not available\"}`,\n    `Jira Issue: ${$json.jsm_result?.issue_key ?? \"Not available\"}`,\n    `Jira Issue ID: ${$json.jsm_result?.issue_id ?? \"Not available\"}`,\n     `Request Type: ${$json.idempotency?.request_type === \"2\" ? \"Access Request\" : \"Incident\"}`,\n    \"\",\n    `Description: ${$json.description}`,\n    `Category: ${$json.category}`,\n    `Priority: ${$json.priority}`,\n    `Assigned Team: ${$json.assignment_team}`,\n    `Routing Result: ${$json.routing_result}`,\n    \"\",\n    `Human Review Required: ${$json.human_review_required}`,\n    `Review Reason: ${$json.review_reason}`,\n    `Escalation Required: ${$json.escalation_required}`,\n    `Escalation Level: ${$json.escalation_level}`,\n    \"\",\n    \"ACCESS REQUEST DETAILS\",\n    `System Resource: ${$json.request_details?.system_resource ?? \"Not applicable\"}`,\n    `Access Level: ${$json.request_details?.access_level ?? \"Not applicable\"}`,\n    `Request Duration: ${$json.request_details?.request_duration ?? \"Not applicable\"}`,\n    `Business Justification: ${$json.request_details?.business_justification ?? \"Not applicable\"}`,\n    \"\",\n    \"KNOWLEDGE BASE — RAG RESULTS\",\n    ...(\n      $json.idempotency.request_type === \"2\"\n        ? [\"RAG lookup: Not applicable to access requests.\"]\n : $json.idempotency?.request_type !== \"8\"\n    ? [\"RAG lookup: Not applicable to this request type.\"]\n        : $json.rag?.status === \"MATCHES_FOUND\"\n          ? [\n              `RAG Status: MATCHES FOUND`,\n              `Retrieved References: ${$json.rag.retrieved_count}`,\n              \"\",\n              ...($json.rag.references ?? []).flatMap((ref, index) => [\n                `Reference ${index + 1}: ${ref.ticket_id}`,\n                `Title: ${ref.title}`,\n                `Category: ${ref.category}`,\n                `Cosine Distance: ${ref.distance}`,\n                \"\",\n                ref.content ?? \"No detailed reference content available.\",\n                \"\"\n              ]),\n              `Analysis: ${$json.rag.analysis?.summary ?? \"No analysis summary available.\"}`,\n              \"\",\n              $json.rag.advisory_note ?? \"\"\n            ]\n          : $json.rag?.status === \"NO_MATCHES\"\n            ? [\n                \"RAG Status: NO MATCHES\",\n                \"No relevant historical knowledge-base references were found.\"\n              ]\n            : [\n                \"RAG Status: UNAVAILABLE\",\n                \"Knowledge retrieval could not be completed.\",\n                `Reason: ${$json.rag?.error ?? \"No additional error information available.\"}`\n              ]\n    ),\n    \"\",\n    `Notification: ${$json.notification?.message ?? \"Request processed successfully.\"}`,\n    \"\",\n    \"IMPORTANT: Retrieved knowledge-base records are synthetic historical references for demonstration purposes. They are not confirmed diagnoses or instructions to execute remediation.\",\n    \"\",\n    \"This is an automated portfolio demonstration notification.\",\n    \"Email delivery is captured locally by Mailpit; this is not an external email.\"\n].join(\"\\n\")\n}}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        6944,
+        464
+      ],
+      "id": "1599d315-2ae5-493b-a375-4d87fd7798b2",
+      "name": "Send an Email",
+      "webhookId": "de245f04-1c96-4107-942d-cb99806b2f6f",
+      "credentials": {
+        "smtp": {
+          "id": "exTdGQdl9nb8fNaD",
+          "name": "Project4 - Mailpit SMTP"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "397d10ba-2a7e-4d01-9496-d539044594be",
+              "leftValue": "={{ String($json.idempotency?.request_type) === '8' }}",
+              "rightValue": "{\"value\":\"8\",\"type\":\"string\"}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        6272,
+        368
+      ],
+      "id": "15a6b50b-2867-4bca-8f17-be5a928482d9",
+      "name": "IF - Is Incident Request?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://172.18.0.1:8000/rag/query",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  query: $json.description,\n  top_k: 3\n} }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        6496,
+        368
+      ],
+      "id": "4c230610-2a2a-44e3-bbcd-1c9d11dfe9b0",
+      "name": "HTTP - Query RAG Knowledge Base",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Retrieve the original incident and JSM context\n// from the upstream IF node.\nconst incident = $('IF - Is Incident Request?').item.json;\n\n// Extract the RAG response.\n// With the HTTP response settings enabled, n8n\n// normally places the API response inside \"body\".\nconst ragResponse = $json.body ?? $json;\n\n// Extract retrieved knowledge references.\nconst references = Array.isArray(ragResponse.references)\n  ? ragResponse.references\n  : [];\n\nconst retrievedCount = Number(ragResponse.retrieved_count ?? references.length);\n\n// Determine the RAG outcome.\nlet ragStatus;\n\nif (ragResponse.status === 'MATCHES_FOUND') {\n  ragStatus = 'MATCHES_FOUND';\n} else if (ragResponse.status === 'NO_MATCHES') {\n  ragStatus = 'NO_MATCHES';\n} else {\n  ragStatus = 'UNAVAILABLE';\n}\n\n// Restore the original incident context and attach RAG results.\nreturn {\n  json: {\n    ...incident,\n\n    rag: {\n      status: ragStatus,\n      query: ragResponse.query ?? incident.description,\n      retrieved_count: retrievedCount,\n      analysis: ragResponse.analysis ?? null,\n      references,\n      advisory_note: ragResponse.advisory_note ?? null,\n      http_status_code: $json.statusCode ?? null\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6720,
+        320
+      ],
+      "id": "1f616ce9-f84d-45f3-942b-d6385c20b6c3",
+      "name": "Restore Incident Context after RAG"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const incident = $('IF - Is Incident Request?').item.json;\n\nreturn {\n  json: {\n    ...incident,\n\n    rag: {\n      status: 'UNAVAILABLE',\n      query: incident.description,\n      retrieved_count: 0,\n      analysis: null,\n      references: [],\n      advisory_note:\n        'Knowledge retrieval was unavailable. The incident was processed independently of RAG.',\n      error: $json.error?.message ?? $json.message ?? 'RAG request failed.'\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6720,
+        512
+      ],
+      "id": "fc350b28-a6a5-4b2d-8311-b5d08b2cda40",
+      "name": "Restore Incident Context after RAG Failure"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ead75244-2e57-49fe-9040-6bee760ffbf6",
+              "leftValue": "={{ $json.classification_status === \"MANUAL_REVIEW\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2016,
+        656
+      ],
+      "id": "0af369c0-1dbc-44fe-a611-261b1979606a",
+      "name": "IF: Manual Review?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    status: \"manual_review\",\n    incident_id: $json.incident_id,\n    classification_status: $json.classification_status,\n    routing_result: $json.routing_result,\n    assignment_team: $json.assignment_team,\n    message: \"Incident accepted for manual triage. No JSM ticket or automated notification was created.\"\n  }\n}}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2240,
+        560
+      ],
+      "id": "02f580b4-e846-40bd-bb86-6afbe14f158e",
+      "name": "Respond - Manual Review"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate and Normalize Incident",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Normalize Incident": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Classify Incident and Set Priority",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Incident and Set Priority": {
+      "main": [
+        [
+          {
+            "node": "Assign Incident Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign Incident Team": {
+      "main": [
+        [
+          {
+            "node": "Determine Review and Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Determine Review and Escalation": {
+      "main": [
+        [
+          {
+            "node": "Validate Request-Type Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Notification and Execution Log": {
+      "main": [
+        [
+          {
+            "node": "IF: Manual Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Request-Type Details": {
+      "main": [
+        [
+          {
+            "node": "If Request Details Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Request Details Valid": {
+      "main": [
+        [
+          {
+            "node": "Prepare Notification and Execution Log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Idempotency Record": {
+      "main": [
+        [
+          {
+            "node": "Lookup Existing Incident",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Existing Incident": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Idempotency Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Idempotency Decision": {
+      "main": [
+        [
+          {
+            "node": "Insert Idempotency Record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route Existing Idempotency State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Idempotency Record": {
+      "main": [
+        [
+          {
+            "node": "Restore Incident Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Existing Idempotency State": {
+      "main": [
+        [
+          {
+            "node": "Respond - Existing Incident",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - Idempotency Conflict",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - Request In Progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Incident Context": {
+      "main": [
+        [
+          {
+            "node": "Route JSM Request Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route JSM Request Type": {
+      "main": [
+        [
+          {
+            "node": "Prepare Incident Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Access Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Incident Request": {
+      "main": [
+        [
+          {
+            "node": "JSM Create Incident",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Access Request": {
+      "main": [
+        [
+          {
+            "node": "JSM Create Access Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSM Create Incident": {
+      "main": [
+        [
+          {
+            "node": "Restore Incident Context After JSM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize JSM Creation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Incident Context After JSM": {
+      "main": [
+        [
+          {
+            "node": "Update Idempotency Record - JSM Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSM Create Access Request": {
+      "main": [
+        [
+          {
+            "node": "Restore Access Context After JSM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize JSM Creation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Idempotency Record - JSM Success": {
+      "main": [
+        [
+          {
+            "node": "Prepare Final JSM Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Access Context After JSM": {
+      "main": [
+        [
+          {
+            "node": "Update Idempotency Record - JSM Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Final JSM Success Response": {
+      "main": [
+        [
+          {
+            "node": "Return Validation Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize JSM Creation Error": {
+      "main": [
+        [
+          {
+            "node": "IF - JSM Outcome Requires Reconciliation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Idempotency Record - JSM Failure": {
+      "main": [
+        [
+          {
+            "node": "Prepare JSM Failure Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare JSM Failure Response": {
+      "main": [
+        [
+          {
+            "node": "Return JSM Creation Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - JSM Outcome Requires Reconciliation": {
+      "main": [
+        [
+          {
+            "node": "Initialize Reconciliation Retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Idempotency Record - JSM Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSM - Reconciliation Lookup": {
+      "main": [
+        [
+          {
+            "node": "Merge Reconciliation Context",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Prepare JSM Lookup Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Jira Issue Found": {
+      "main": [
+        [
+          {
+            "node": "Recover Jira Issue Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF - Multiple Jira Issues Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recover Jira Issue Details": {
+      "main": [
+        [
+          {
+            "node": "Update Idempotency Record - JSM Reconciled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Idempotency Record - JSM Reconciled": {
+      "main": [
+        [
+          {
+            "node": "Prepare Final JSM Reconciliation Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Final JSM Reconciliation Response": {
+      "main": [
+        [
+          {
+            "node": "Return Validation Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare JSM Lookup Failure": {
+      "main": [
+        [
+          {
+            "node": "Update Idempotency Record - JSM Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Idempotency Record - JSM Pending": {
+      "main": [
+        [
+          {
+            "node": "Prepare JSM Reconciliation Pending Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare JSM Reconciliation Pending": {
+      "main": [
+        [
+          {
+            "node": "Update Idempotency Record - JSM Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare JSM Reconciliation Pending Response": {
+      "main": [
+        [
+          {
+            "node": "Return JSM Reconciliation Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Idempotency Decision": {
+      "main": [
+        [
+          {
+            "node": "Route Idempotency Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize Reconciliation Retry": {
+      "main": [
+        [
+          {
+            "node": "JSM - Reconciliation Lookup",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Reconciliation Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Reconciliation Context": {
+      "main": [
+        [
+          {
+            "node": "IF - Jira Issue Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Multiple Jira Issues Found": {
+      "main": [
+        [
+          {
+            "node": "Prepare JSM Reconciliation Pending",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Advance Reconciliation Retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Advance Reconciliation Retry": {
+      "main": [
+        [
+          {
+            "node": "IF - Reconciliation Retry Allowed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Reconciliation Retry Allowed": {
+      "main": [
+        [
+          {
+            "node": "Wait - Jira Reconciliation Retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare JSM Reconciliation Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait - Jira Reconciliation Retry": {
+      "main": [
+        [
+          {
+            "node": "JSM - Reconciliation Lookup",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Reconciliation Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return Validation Success": {
+      "main": [
+        [
+          {
+            "node": "IF - Is Incident Request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Is Incident Request?": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Query RAG Knowledge Base",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Query RAG Knowledge Base": {
+      "main": [
+        [
+          {
+            "node": "Restore Incident Context after RAG",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Restore Incident Context after RAG Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Incident Context after RAG": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Incident Context after RAG Failure": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Manual Review?": {
+      "main": [
+        [
+          {
+            "node": "Respond - Manual Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Idempotency Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "88781e77-47ec-468d-927b-e6f23f02e638",
+  "meta": {
+    "instanceId": "cbfc5e226e6bbeb40fca0cddc7c3da24e27fd1125b510652f03f0428bff07c66"
+  },
+  "nodeGroups": [],
+  "id": "6OW2gzGbCda8fFs2",
+  "tags": []
+}

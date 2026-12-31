@@ -1,0 +1,12 @@
+{
+  "incident_id": "P4-INC-13-002",
+  "description": "Request access to the Project Documentation Portal.",
+  "source": "Web Portal",
+  "requester": "test.user@example.com",
+  "request_details": {
+    "system_resource": "Project Documentation Portal",
+    "access_level": "Read - Only",
+    "request_duration": "30 Days",
+    "business_justification": "Read access is required to review project documentation and support assigned operational tasks."
+  }
+}

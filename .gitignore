@@ -7,6 +7,25 @@ cmake-build-*/
 *.a
 *.so
 *.out
+*.pyc
+
+# Python environments
+.venv/
+
+# Python caches
+__pycache__/
+*.egg-info/
+
+# Chroma persistent vector database
+rag-service/storage/chroma/
+
+# Model and application caches
+.cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
 
 # Editor and operating-system files
 .vscode/
@@ -14,9 +33,10 @@ cmake-build-*/
 .DS_Store
 Thumbs.db
 
-#temp files
-*.zip temp/ 
-system_info.sh 
-wsl_info.sh 
+# Temporary files and diagnostic scripts
+temp/
+*.zip
+system_info.sh
+wsl_info.sh
 docker_inspection.sh
 temp.sh

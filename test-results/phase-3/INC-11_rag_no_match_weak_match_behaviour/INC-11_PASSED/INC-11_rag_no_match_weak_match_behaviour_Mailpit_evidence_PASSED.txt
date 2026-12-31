@@ -1,0 +1,59 @@
+Return-Path: <automation@example.test>
+Received: from [127.0.0.1] (project4-n8n.n8n_default. [172.18.0.3])
+        by a44bfad4e726 (Mailpit) with ESMTP
+        for <it-support@example.test>; Tue, 29 Dec 2026 07:31:04 +0000 (UTC)
+From: automation@example.test
+To: it-support@example.test
+Subject: JSM request created: P4-INC-11-001 - ITSMP4-23
+Message-ID: <169d5d3f-71b8-bce5-8228-7122738577ab@example.test>
+Content-Transfer-Encoding: quoted-printable
+Date: Tue, 29 Dec 2026 07:31:02 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+IT SUPPORT =E2=80=94 REQUEST CREATED
+
+Incident ID: P4-INC-11-001
+Jira Issue: ITSMP4-23
+Jira Issue ID: 10025
+Request Type: Incident
+
+Description: The recipe content application is experiencing performance =
+degradation in the accuracy of its ingredient measurements. Users are =
+receiving incorrect flour and water quantities. The issue concerns recipe =
+measurement accuracy, not application response time, latency, service =
+availability, or infrastructure.
+Category: Performance
+Priority: Medium
+Assigned Team: Application Support
+Routing Result: ROUTED
+
+Human Review Required: false
+Review Reason: No additional review required
+Escalation Required: false
+Escalation Level: NONE
+
+ACCESS REQUEST DETAILS
+System Resource: Not applicable
+Access Level: Not applicable
+Request Duration: Not applicable
+Business Justification: Not applicable
+
+KNOWLEDGE BASE =E2=80=94 RAG RESULTS
+RAG Status: NO MATCHES
+No relevant historical knowledge-base references were found.
+
+Notification: No notification required
+
+IMPORTANT: Retrieved knowledge-base=
+ records are synthetic historical references for demonstration purposes. =
+They are not confirmed diagnoses or instructions to execute remediation.
+
+This is an automated portfolio demonstration notification.
+Email delivery is captured locally by Mailpit; this is not an external =
+email.
+
+
+---
+This email was sent automatically with n8n
+https://n8n.io

@@ -1,0 +1,58 @@
+Return-Path: <automation@example.test>
+Received: from [127.0.0.1] (project4-n8n.n8n_default. [172.18.0.3])
+        by a44bfad4e726 (Mailpit) with ESMTP
+        for <it-support@example.test>; Tue, 29 Dec 2026 10:00:02 +0000 (UTC)
+From: automation@example.test
+To: it-support@example.test
+Subject: JSM request created: P4-INC-13-002 - ITSMP4-26
+Message-ID: <25d362ce-20c7-b1fb-0221-8a521f8ace4c@example.test>
+Content-Transfer-Encoding: quoted-printable
+Date: Tue, 29 Dec 2026 10:00:02 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+IT SUPPORT =E2=80=94 REQUEST CREATED
+
+Incident ID: P4-INC-13-002
+Jira Issue: ITSMP4-26
+Jira Issue ID: 10029
+Request Type: Access Request
+
+Description: Request access to the Project Documentation Portal.
+Category: Access Request
+Priority: Low
+Assigned Team: Identity / Access =
+Support
+Routing Result: PENDING_APPROVAL
+
+Human Review Required: true
+Review Reason: Access request requires human approval
+Escalation Required: false
+Escalation Level: NONE
+
+ACCESS REQUEST DETAILS
+System Resource: Project Documentation Portal
+Access Level: Read - Only
+Request Duration: 30 Days
+Business Justification: Read access is required =
+to review project documentation and support assigned operational tasks.
+
+KNOWLEDGE BASE =E2=80=94 RAG RESULTS
+RAG lookup: Not applicable to access =
+requests.
+
+Notification: Approval required for P4-INC-13-002. Assigned to =
+Identity / Access Support.
+
+IMPORTANT: Retrieved knowledge-base records are=
+ synthetic historical references for demonstration purposes. They are not =
+confirmed diagnoses or instructions to execute remediation.
+
+This is an automated portfolio demonstration notification.
+Email delivery is captured locally by Mailpit; this is not an external =
+email.
+
+
+---
+This email was sent automatically with n8n
+https://n8n.io

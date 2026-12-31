@@ -1,185 +1,197 @@
-# Multi-Platform Agent Deployment & Automation Lab
+# n8n+JSM+RAG Integration Project
 
-## Overview
+## Project overview
 
-This project demonstrates the design, deployment and testing of an IT support incident-intake, classification and routing workflow across multiple automation and ITSM platforms.
+This project demonstrates an integrated IT support incident-intake, classification, routing and automation workflow using n8n, Jira Service Management (JSM),
+a Retrieval-Augmented Generation (RAG) service, and SMTP email capture.
 
-The shared scenario follows this lifecycle:
+The implementation explores deterministic workflow automation, external ITSM integration, advisory knowledge retrieval, idempotent request processing,
+failure handling, reconciliation and notification behaviour.
 
-**Intake → Validate → Classify → Route → Notify → Escalate → Resolve**
+The project is a portfolio engineering lab and local development implementation. It is not a production-ready enterprise ITSM deployment.
 
-The project uses a common set of synthetic incident scenarios so that platform implementations can be examined against consistent expected outcomes.
+## Implemented architecture
 
-## Platform implementation status
+The principal processing flow is:
 
-| Platform | Purpose | Status |
+**Webhook Intake → Validation → Classification → Routing → RAG Advisory (incidents) → JSM Request → Execution State Management → Notification**
+
+The access-request path bypasses RAG and uses the JSM access-request lifecycle.
+
+| Component | Responsibility | Implementation status |
 |---|---|---|
-| n8n | API-based incident intake and workflow automation | Implemented and tested |
-| Microsoft Power Automate | Enterprise workflow automation | Planned |
-| BMC Helix ITSM | ITSM incident lifecycle implementation | Planned |
-| ServiceNow | ITSM incident lifecycle implementation | Deferred until PDI availability |
+| n8n | Webhook intake, validation, deterministic classification, routing, orchestration, idempotency and failure handling | Implemented and tested |
+| Jira Service Management | ITSM request creation, request records and configured approval lifecycle | Integrated and tested; independent multi-user
+  approval/rejection remains partially verified |
+| RAG service | Advisory retrieval using FastAPI, LangGraph, LangChain and Chroma | Implemented and tested |
+| Mailpit | Local SMTP message capture for workflow notifications | Integrated and tested |
+| Agent Integration Facade | Interface/mock prototype defining an integration boundary | Prototype only |
+| Microsoft Power Platform | Selected for the wider platform comparison | Not integrated |
+| Workato, UiPath and Camunda | Considered during platform selection | Not included in the final implementation |
 
-ServiceNow implementation is deferred pending availability of a Personal Developer Instance.
+n8n remains the workflow control and orchestration layer. JSM is the external ITSM system of record.
 
-## Current implementation: n8n
+## Key capabilities
 
-The n8n workflow accepts incident data through an HTTP POST webhook, validates and normalizes the payload, classifies the incident, determines priority, assigns a team, evaluates human-review and escalation requirements, and prepares a notification and execution-log object.
-
-The implementation includes:
-- Required-field validation and HTTP 400 rejection.
-- Rule-based incident classification.
-- Priority assignment and team routing.
+- HTTP webhook-based incident intake and payload validation.
+- Deterministic incident classification, priority assignment and team routing.
 - Human-review and escalation decisions.
-- Notification preparation.
-- In-memory execution-log generation.
-- Five synthetic test scenarios.
+- Separate incident and access-request processing paths.
+- RAG retrieval as an advisory capability for incident processing.
+- RAG no-match and service-unavailability fallback handling.
+- JSM incident and access-request creation.
+- Idempotency state tracking and duplicate-request handling.
+- JSM failure normalization and ambiguous-outcome reconciliation.
+- SMTP notification integration with Mailpit.
+- Execution evidence, test payloads and documented limitations.
 
-Notifications are prepared as workflow output; this version does not deliver external notifications. Execution-log data is generated in memory and is not persisted to a separate logging system.
+## RAG design boundary
 
-## Repository structure
+The RAG service retrieves relevant information from a synthetic support knowledge base. Its output is advisory.
 
-```text
-.
-├── README.md
-├── demos/
-│   └── n8n/
-│       ├── compose.yaml
-│       ├── p4-incident-intake-routing.json
-│       ├── test_TC_*.sh
-│       └── supporting verification scripts
-├── docs/
-│   ├── architecture.md
-│   ├── deployment-notes.md
-│   ├── platform-comparison.md
-│   └── test-strategy.md
-├── sample-data/
-│   └── synthetic_incidents.json
-├── screenshots/
-├── test-results/
-│   └── test-results.md
-└── supporting system-inspection scripts
-```
+It does not determine incident priority, assign teams, approve access, create or update JSM requests, execute remediation or control the n8n workflow.
 
-Getting started
-The n8n deployment instructions are in docs/deployment-notes.md.
+The configured retrieval threshold was calibrated against the project's synthetic demonstration corpus. It is not a universal relevance threshold or a
+probability of correctness.
 
-The workflow export is in demos/n8n/p4-incident-intake-routing.json.
+## Repository guide
 
-The synthetic test data is in sample-data/synthetic_incidents.json.
-Documentation
-- Architecture
-- Deployment notes
-- Test strategy
-- Test results
-- Platform comparison — to be completed as platform implementations are validated.
-Scope and limitations
-
-This is a portfolio engineering lab, not a production ITSM deployment. The current n8n implementation uses rule-based classification and local HTTP access. It does not yet integrate with an external ITSM database, identity provider, notification service, or persistent audit-log platform.
-
-Future platform implementations will extend the shared incident scenario while retaining clear separation between demonstrated functionality and planned capabilities.
-EOF
-
-cat > docs/architecture.md  container:5678
-|
-v
-n8n Webhook
-|
-v
-Validate and Normalize Incident
-|
-v
-IF
-/ 
-Invalid  Valid
-|       |
-HTTP 400  HTTP 200 response path
-|
-v
-Classify Incident
-|
-v
-Assign Incident Team
-|
-v
-Determine Review and Escalation
-|
-v
-Prepare Notification and Execution Log
-|
-v
-Structured HTTP response
-
-
-The diagram represents the logical processing path. The successful path returns the processed incident information; the invalid path returns a validation error.
-
-## 4. Workflow components
-
-The exported workflow contains nine nodes:
-
-| Node | Responsibility |
+| Path | Contents |
 |---|---|
-| Webhook | Accepts HTTP POST requests |
-| Validate and Normalize Incident | Checks required fields and normalizes input |
-| If | Separates valid and invalid payloads |
-| Return Validation Success | Responds to valid payloads at the validation stage |
-| Respond to Webhook | Returns the invalid-payload response |
-| Classify Incident and Set Priority | Determines category, priority and classification status |
-| Assign Incident Team | Selects the responsible team and routing result |
-| Determine Review and Escalation | Determines human-review and escalation requirements |
-| Prepare Notification and Execution Log | Prepares notification data and an execution-log object |
+| `demos/n8n/` | n8n workflow exports, Docker Compose configuration and supporting scripts |
+| `rag-service/` | FastAPI RAG service, application code, dependencies and indexing utilities |
+| `docs/` | Architecture, deployment notes, platform comparison, test strategy and integration documentation |
+| `docs/legacy-n8n/` | Documentation for the earlier n8n-only implementation |
+| `sample-data/` | Synthetic incident and demonstration data |
+| `test-payloads/` | Functional and production smoke-test request payloads |
+| `test-results/` | Functional test register, execution evidence and production smoke-test records |
+| `screenshots/` | Readiness, workflow and functional test evidence |
 
-The exported workflow has seven connection groups and is marked active.
+### Workflow exports
 
-## 5. Input contract
+The repository includes the following workflow exports:
 
-A valid request contains four required string fields:
+- `demos/n8n/p4-incident-intake-routing-v2-release-candidate-final.json` — authoritative export of the published and active V2 workflow.
+- `demos/n8n/p4-incident-intake-routing.json` — historical V1 workflow, retained for implementation history.
 
-| Field | Description |
-|---|---|
-| incident_id | Incident identifier |
-| description | Text describing the incident |
-| source | Origin of the request |
-| requester | Requesting user identifier |
+The V2 export represents the final integrated implementation. Historical V1 documentation and supporting evidence are retained separately.
 
-The workflow validates the required fields and normalizes their values before classification.
+## Environment and deployment
 
-The invalid test deliberately omits `requester`. The expected result is HTTP 400 with a validation error.
+The implementation was developed and tested in Ubuntu under WSL, with n8n and Mailpit running through Docker Compose and the RAG API running in a
+Python virtual environment.
 
-## 6. Classification and routing rules
+Start with:
 
-The current rule-based implementation supports these outcomes:
+- `docs/deployment-notes.md` — local environment and deployment instructions.
+- `docs/architecture.md` — integrated system architecture and component responsibilities.
+- `docs/n8n/jsm-integration-design.md` — JSM request integration and field mapping.
+- `docs/test-strategy.md` — test scope and execution approach.
+- `docs/platform-comparison.md` — platform selection and implementation status.
+- `rag-service/README.md` — RAG service setup and API usage.
 
-| Incident category | Priority | Assignment team | Routing result |
-|---|---|---|---|
-| Service Outage | High | Platform Operations | ROUTED |
-| Performance | Medium | Application Support | ROUTED |
-| Access Request | Low | Identity / Access Support | PENDING_APPROVAL |
-| Unclassified | Unassigned | Service Desk - Manual Triage | MANUAL_REVIEW |
+The deployment instructions describe the tested local environment, not a hardened production deployment.
 
-A high-priority service outage requires human review and immediate escalation.
+## Testing and evidence
 
-An access request requires human approval but is not automatically escalated.
+The selected functional validation cycle is recorded in `test-results/test-results.md` and `test-results/test-register.xlsx`.
 
-An unclassified incident is sent for manual triage.
+The consolidated functional register contains:
 
-## 7. Notification and execution-log preparation
+- 14 PASS entries.
+- 1 BLOCKED — PARTIALLY VERIFIED entry.
+- 3 REDUNDANT / COVERED BY EXISTING EXECUTIONS entries.
+- 0 FAIL entries.
+- 0 NOT TESTED entries.
 
-The final Code node prepares notification information based on the review and escalation decisions. The current notification types include:
+The functional test register is distinct from post-publication production smoke testing.
 
-- `URGENT_ESCALATION`
-- `APPROVAL_REQUEST`
-- `MANUAL_TRIAGE`
-- `NONE`
+The V2 workflow was published and activated. Production smoke test SMOKE-01 was executed successfully against the active webhook on 2026-12-30.
+Its request, HTTP response, JSM evidence, Mailpit evidence and verification record are preserved under:
 
-The workflow also creates an execution-log object containing processing information.
+`test-results/production-smoke/SMOKE-01/`
 
-These are prepared data structures. This implementation does not send an external notification or persist the execution-log object to a separate storage system.
+The smoke test verifies one representative incident submission. It does not establish production-scale performance, security, high availability or resilience.
 
-## 8. Design boundaries
+## Known limitations
 
-- Classification is rule-based, not an LLM inference.
-- Incoming test expectations are not used as operational classification input.
-- The workflow uses synthetic incident data.
-- The local webhook has no authentication configured.
-- Incident resolution and closure are outside the current n8n implementation.
-- Cross-platform integration is not part of this implementation stage.
+- The environment is a local WSL development setup.
+- The RAG knowledge base is synthetic and limited in scope.
+- The RAG relevance threshold is calibrated only against the demonstration corpus.
+- Independent multi-user JSM approval and rejection were not validated.
+- The ambiguous JSM outcome scenario used a simulated client-side timeout.
+- Mailpit captures test email; a production email provider was not validated.
+- SMTP continuation-on-error does not provide durable retry or recovery.
+- Production-scale load, stress, high-availability and disaster-recovery testing were not performed.
+- The Agent Integration Facade is an interface/mock prototype; no live agent runtime, MCP integration, autonomous orchestration or production
+  authentication is implemented.
+- Formal verification and security penetration testing were not performed.
+- The native webhook currently has no authentication configured.
+
+These boundaries are intentional parts of the project's evidence-based scope. Implemented, tested, partially verified and prototype
+capabilities are distinguished rather than presented as equivalent.
+
+## Author and Collaboration
+
+- **Author:** Ayush Vats
+- **GitHub:** [Ayush-Vats0](https://github.com/Ayush-Vats0)
+- **Contact:** 90127732+Ayush-Vats0@users.noreply.github.com
+
+**AI assistance:** ChatGPT (GPT-6)
+
+**Development period:** December 2026
+
+**Collaboration model:** Human-directed, AI-assisted engineering involving requirements analysis, workflow architecture, system integration, data modelling,
+technical discussions, implementation support, debugging, testing strategy, documentation, and code review.
+
+The project was developed through an incremental engineering and learning approach rather than a single large code-generation request.
+Requirements, architectural boundaries, component responsibilities, data contracts, validation rules, failure-handling mechanisms, and integration
+approaches were discussed and examined before implementation.
+
+Development progressed through bounded engineering blocks covering workflow design, deterministic incident classification and routing,
+Jira Service Management integration, RAG advisory capabilities, idempotency, failure handling, reconciliation, and notification integration.
+For each block, ChatGPT provided technical explanations, implementation guidance, and code suggestions.
+The author reviewed the proposed designs, made engineering decisions, created and integrated the source files locally, configured the services,
+and performed builds and tests incrementally.
+
+Integration issues, API errors, workflow execution failures, test results, and design questions were examined collaboratively.
+Implementation decisions were reviewed against the established requirements, architectural boundaries, and documented limitations before proceeding to
+subsequent development stages.
+
+ChatGPT was not granted direct access to the author's GitHub repository or local WSL Ubuntu development environment.
+The author retained control of the repository, source files, infrastructure configuration, service execution, workflow configuration, testing,
+evidence collection, and Git operations throughout the project.
+
+This process was intended not only to produce an integrated automation prototype, but also to establish a clear understanding of its architecture,
+component interactions, API contracts, execution lifecycle, failure-handling mechanisms, validation strategy, testing evidence, limitations, and engineering decisions.
+
+The resulting project represents a collaborative development process in which the human author directed the work, made and approved engineering decisions,
+maintained the implementation, and verified the system, with ChatGPT serving as a technical discussion, design, debugging, and implementation assistant.
+
+This is an independent project and is not an official OpenAI product, endorsement, or partnership.
+
+## Technical Details
+
+- **Workflow automation platform:** n8n
+- **ITSM integration:** Jira Service Management (JSM) REST API
+- **RAG service:** Python, FastAPI, LangGraph, LangChain, and Chroma
+- **Embedding model:** Sentence Transformers (`all-MiniLM-L6-v2`)
+- **Workflow orchestration:** n8n nodes, conditional routing, HTTP integrations, and execution-state management
+- **Programming languages:** JavaScript (n8n Code nodes) and Python
+- **Containerization:** Docker and Docker Compose
+- **Email integration:** SMTP with Mailpit for local message capture
+- **Data formats:** JSON, YAML, Markdown, and XLSX
+- **API communication:** HTTP/REST and SMTP
+- **Idempotency and recovery:** Execution-state tracking, duplicate-request handling, failure normalization, and JSM outcome reconciliation
+- **Testing:** Functional workflow testing, HTTP/cURL payload execution, RAG service verification, shell-based service checks, and
+  targeted production-webhook smoke testing
+- **Evidence and reporting:** Execution logs, API responses, JSM records, Mailpit captures, screenshots, test payloads, and a consolidated test register
+- **Development environment:** Ubuntu 26.04.1 LTS under WSL
+- **Deployment scope:** Local development and testing environment; external Jira Service Management cloud integration
+- **Agent Integration Facade:** Interface/mock prototype only; no live agent runtime or MCP integration
+
+## License
+
+This project is distributed under the [MIT License](LICENSE).
+
+Copyright (c) 2026 Ayush Vats.

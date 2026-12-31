@@ -1,0 +1,191 @@
+Return-Path: <automation@example.test>
+Received: from [127.0.0.1] (project4-n8n.n8n_default. [172.18.0.3])
+        by a44bfad4e726 (Mailpit) with ESMTP
+        for <it-support@example.test>; Mon, 28 Dec 2026 14:35:16 +0000 (UTC)
+From: automation@example.test
+To: it-support@example.test
+Subject: JSM request created: P4-INC-10-003 - ITSMP4-22
+Message-ID: <a3d6c949-8931-7f2c-be59-da532e447f92@example.test>
+Content-Transfer-Encoding: quoted-printable
+Date: Mon, 28 Dec 2026 14:35:16 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+IT SUPPORT =E2=80=94 REQUEST CREATED
+
+Incident ID: P4-INC-10-003
+Jira Issue: ITSMP4-22
+Jira Issue ID: 10024
+Request Type: Incident
+
+Description: The application is experiencing slow response times and high =
+latency after deployment. Users are reporting increased response times and =
+intermittent timeouts.
+Category: Performance
+Priority: Medium
+Assigned Team: Application Support
+Routing Result: ROUTED
+
+Human Review Required: false
+Review Reason: No additional review required
+Escalation Required: false
+Escalation Level: NONE
+
+ACCESS REQUEST DETAILS
+System Resource: Not applicable
+Access Level: Not applicable
+Request Duration: Not applicable
+Business Justification: Not applicable
+
+KNOWLEDGE BASE =E2=80=94 RAG RESULTS
+RAG Status: MATCHES FOUND
+Retrieved References: 3
+
+Reference 1: KB-001
+Title: Application latency =
+after deployment
+Category: Application Performance
+Cosine Distance: 0.=
+21931970119476318
+
+Ticket ID: KB-001
+Title: Application latency after =
+deployment
+
+Description:
+Users reported increased response times and =
+intermittent timeouts immediately after a deployment.
+
+Environment: Linux application server hosted on a virtual machine
+Component: Application runtime and API service
+Category: Application =
+Performance
+Tags: latency, deployment, API, CPU
+
+Root Cause:
+Repeated synchronous database lookups increased request processing time and=
+ CPU utilisation.
+
+Investigation:
+- Compared response times before and =
+after deployment.
+- Reviewed application logs.
+- Checked CPU and memory =
+utilisation.
+- Identified repeated database queries.
+
+Resolution:
+- Corrected the inefficient database access pattern.
+- Deployed the corrected application build.
+- Monitored response times and =
+resource utilisation.
+
+Verification:
+API response times returned to =
+baseline and timeout reports stopped.
+
+Reference 2: KB-004
+Title: Application returning HTTP 502 and 503 errors
+Category: Application Availability
+Cosine Distance: 0.5629118084907532
+
+Ticket ID: KB-004
+Title: Application returning HTTP 502 and 503 errors
+
+Description:
+Users received intermittent HTTP 502 Bad Gateway and HTTP 503 =
+Service Unavailable responses through a reverse proxy.
+
+Environment: Linux application environment behind a reverse proxy
+Component: Reverse proxy and upstream application service
+Category: Application Availability
+Tags: HTTP 502, HTTP 503, reverse proxy,=
+ upstream, availability
+
+Root Cause:
+The upstream application service was =
+unavailable because its process had stopped unexpectedly.
+
+Investigation:
+- Confirmed that the reverse proxy was reachable.
+- Reviewed proxy error =
+logs.
+- Checked service status using systemctl.
+- Reviewed logs using =
+journalctl.
+- Verified upstream connectivity.
+
+Resolution:
+- Corrected the application startup failure.
+- Restarted the application =
+service.
+- Verified reverse proxy upstream connectivity.
+
+Verification:
+The upstream service remained active and proxy requests returned successful=
+ HTTP responses.
+
+Reference 3: KB-005
+Title: Application unable to reach an=
+ internal API
+Category: Networking
+Cosine Distance: 0.6194237470626831
+
+Ticket ID: KB-005
+Title: Application unable to reach an internal API
+
+Description:
+An application could not communicate with an internal API. =
+Requests failed with hostname resolution errors and connection timeouts.
+
+Environment: Linux-based application environment on an internal network
+Component: DNS resolution and network connectivity
+Category: Networking
+Tags: DNS, network, API, connectivity, timeout
+
+Root Cause:
+An outdated DNS resolver configuration caused incorrect hostname resolution=
+ for the internal API.
+
+Investigation:
+- Checked hostname resolution using =
+getent hosts and nslookup.
+- Reviewed resolver configuration.
+- Checked network reachability.
+- Compared configured DNS servers with =
+approved settings.
+
+Resolution:
+- Corrected the DNS resolver configuration.
+- Verified the internal API hostname resolved correctly.
+- Retested application connectivity.
+
+Verification:
+Hostname resolution returned the expected address and the application =
+successfully communicated with the internal API.
+
+Analysis: Retrieved 3 =
+relevant synthetic support record(s). The closest reference is KB-001: =
+Application latency after deployment (category: Application Performance).
+
+These are synthetic historical support records for a portfolio =
+demonstration. They are reference material, not a confirmed diagnosis or an=
+ instruction to execute a remediation.
+
+Notification: No notification =
+required
+
+IMPORTANT: Retrieved knowledge-base records are synthetic =
+historical references for demonstration purposes. They are not confirmed =
+diagnoses or instructions to execute remediation.
+
+This is an automated =
+portfolio demonstration notification.
+Email delivery is captured locally by=
+ Mailpit; this is not an external email.
+
+
+---
+This email was sent =
+automatically with n8n
+https://n8n.io

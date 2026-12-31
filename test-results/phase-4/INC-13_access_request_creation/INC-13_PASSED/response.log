@@ -1,0 +1,22 @@
+Test ID: INC-13
+Scenario: Access Request Creation
+Timestamp: 2026-12-29T09:59:55+00:00
+Payload: P4-INC-13-002
+
+HTTP Status: 201
+Curl Exit Code: 0
+
+Response Headers:
+HTTP/1.1 201 Created
+Content-Security-Policy: sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols
+Content-Type: application/json; charset=utf-8
+Content-Length: 604
+ETag: W/"25c-wAl23MmtCtiphLB6TQGJMX3BIY8"
+Vary: Accept-Encoding
+Date: Tue, 29 Dec 2026 10:00:01 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+Response Body:
+{"status":"created","incident_id":"P4-INC-13-002","category":"Access Request","priority":"Low","classification_status":"CLASSIFIED","assignment_team":"Identity / Access Support","routing_result":"PENDING_APPROVAL","human_review_required":true,"review_reason":"Access request requires human approval","escalation_required":false,"escalation_level":"NONE","notification":{"required":true,"type":"APPROVAL_REQUEST","message":"Approval required for P4-INC-13-002. Assigned to Identity / Access Support."},"execution_status":"COMPLETED","jira_issue_key":"ITSMP4-26","jira_issue_id":"10029","request_type":"2"}

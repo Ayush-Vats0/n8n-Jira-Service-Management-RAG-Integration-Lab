@@ -1,0 +1,6 @@
+{
+  "incident_id": "P4-INC-07-001",
+  "description": "The production application is unavailable and users cannot access the service.",
+  "source": "WEB_PORTAL",
+  "requester": "inc07.tester@example.com"
+}

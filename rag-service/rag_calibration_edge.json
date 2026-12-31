@@ -1,0 +1,115 @@
+[
+  {
+    "case_id": "EDGE-01",
+    "query": "The application takes much longer to process user requests following a software release.",
+    "response": {
+      "status": "MATCHES_FOUND",
+      "query": "The application takes much longer to process user requests following a software release.",
+      "retrieved_count": 1,
+      "analysis": {
+        "result": "MATCHES_FOUND",
+        "summary": "Retrieved 1 relevant synthetic support record(s). The closest reference is KB-001: Application latency after deployment (category: Application Performance).",
+        "matched_ticket_ids": [
+          "KB-001"
+        ],
+        "primary_reference": "KB-001"
+      },
+      "references": [
+        {
+          "ticket_id": "KB-001",
+          "title": "Application latency after deployment",
+          "category": "Application Performance",
+          "content": "Ticket ID: KB-001\nTitle: Application latency after deployment\n\nDescription:\nUsers reported increased response times and intermittent timeouts immediately after a deployment.\n\nEnvironment: Linux application server hosted on a virtual machine\nComponent: Application runtime and API service\nCategory: Application Performance\nTags: latency, deployment, API, CPU\n\nRoot Cause:\nRepeated synchronous database lookups increased request processing time and CPU utilisation.\n\nInvestigation:\n- Compared response times before and after deployment.\n- Reviewed application logs.\n- Checked CPU and memory utilisation.\n- Identified repeated database queries.\n\nResolution:\n- Corrected the inefficient database access pattern.\n- Deployed the corrected application build.\n- Monitored response times and resource utilisation.\n\nVerification:\nAPI response times returned to baseline and timeout reports stopped.",
+          "distance": 0.48730844259262085
+        }
+      ],
+      "advisory_note": "These are synthetic historical support records for a portfolio demonstration. They are reference material, not a confirmed diagnosis or an instruction to execute a remediation."
+    }
+  },
+  {
+    "case_id": "EDGE-02",
+    "query": "The sourdough recipe application is showing performance degradation in the accuracy of its ingredient measurements. Users receive incorrect flour and water quantities. This is not a latency or availability issue.",
+    "response": {
+      "status": "NO_MATCHES",
+      "query": "The sourdough recipe application is showing performance degradation in the accuracy of its ingredient measurements. Users receive incorrect flour and water quantities. This is not a latency or availability issue.",
+      "retrieved_count": 0,
+      "analysis": {
+        "result": "NO_MATCHES",
+        "summary": "No sufficiently relevant support records were found for the supplied query.",
+        "matched_ticket_ids": [],
+        "primary_reference": null
+      },
+      "references": [],
+      "advisory_note": "These are synthetic historical support records for a portfolio demonstration. They are reference material, not a confirmed diagnosis or an instruction to execute a remediation."
+    }
+  },
+  {
+    "case_id": "EDGE-03",
+    "query": "Several keys on a Windows laptop keyboard stopped responding after a device driver update.",
+    "response": {
+      "status": "NO_MATCHES",
+      "query": "Several keys on a Windows laptop keyboard stopped responding after a device driver update.",
+      "retrieved_count": 0,
+      "analysis": {
+        "result": "NO_MATCHES",
+        "summary": "No sufficiently relevant support records were found for the supplied query.",
+        "matched_ticket_ids": [],
+        "primary_reference": null
+      },
+      "references": [],
+      "advisory_note": "These are synthetic historical support records for a portfolio demonstration. They are reference material, not a confirmed diagnosis or an instruction to execute a remediation."
+    }
+  },
+  {
+    "case_id": "EDGE-04",
+    "query": "A scheduled database backup job is failing because the backup destination has insufficient storage.",
+    "response": {
+      "status": "NO_MATCHES",
+      "query": "A scheduled database backup job is failing because the backup destination has insufficient storage.",
+      "retrieved_count": 0,
+      "analysis": {
+        "result": "NO_MATCHES",
+        "summary": "No sufficiently relevant support records were found for the supplied query.",
+        "matched_ticket_ids": [],
+        "primary_reference": null
+      },
+      "references": [],
+      "advisory_note": "These are synthetic historical support records for a portfolio demonstration. They are reference material, not a confirmed diagnosis or an instruction to execute a remediation."
+    }
+  },
+  {
+    "case_id": "EDGE-05",
+    "query": "An application hosted on a Linux virtual machine experiences slow responses and intermittent request timeouts.",
+    "response": {
+      "status": "MATCHES_FOUND",
+      "query": "An application hosted on a Linux virtual machine experiences slow responses and intermittent request timeouts.",
+      "retrieved_count": 2,
+      "analysis": {
+        "result": "MATCHES_FOUND",
+        "summary": "Retrieved 2 relevant synthetic support record(s). The closest reference is KB-001: Application latency after deployment (category: Application Performance).",
+        "matched_ticket_ids": [
+          "KB-001",
+          "KB-005"
+        ],
+        "primary_reference": "KB-001"
+      },
+      "references": [
+        {
+          "ticket_id": "KB-001",
+          "title": "Application latency after deployment",
+          "category": "Application Performance",
+          "content": "Ticket ID: KB-001\nTitle: Application latency after deployment\n\nDescription:\nUsers reported increased response times and intermittent timeouts immediately after a deployment.\n\nEnvironment: Linux application server hosted on a virtual machine\nComponent: Application runtime and API service\nCategory: Application Performance\nTags: latency, deployment, API, CPU\n\nRoot Cause:\nRepeated synchronous database lookups increased request processing time and CPU utilisation.\n\nInvestigation:\n- Compared response times before and after deployment.\n- Reviewed application logs.\n- Checked CPU and memory utilisation.\n- Identified repeated database queries.\n\nResolution:\n- Corrected the inefficient database access pattern.\n- Deployed the corrected application build.\n- Monitored response times and resource utilisation.\n\nVerification:\nAPI response times returned to baseline and timeout reports stopped.",
+          "distance": 0.32854580879211426
+        },
+        {
+          "ticket_id": "KB-005",
+          "title": "Application unable to reach an internal API",
+          "category": "Networking",
+          "content": "Ticket ID: KB-005\nTitle: Application unable to reach an internal API\n\nDescription:\nAn application could not communicate with an internal API. Requests failed with hostname resolution errors and connection timeouts.\n\nEnvironment: Linux-based application environment on an internal network\nComponent: DNS resolution and network connectivity\nCategory: Networking\nTags: DNS, network, API, connectivity, timeout\n\nRoot Cause:\nAn outdated DNS resolver configuration caused incorrect hostname resolution for the internal API.\n\nInvestigation:\n- Checked hostname resolution using getent hosts and nslookup.\n- Reviewed resolver configuration.\n- Checked network reachability.\n- Compared configured DNS servers with approved settings.\n\nResolution:\n- Corrected the DNS resolver configuration.\n- Verified the internal API hostname resolved correctly.\n- Retested application connectivity.\n\nVerification:\nHostname resolution returned the expected address and the application successfully communicated with the internal API.",
+          "distance": 0.5872241854667664
+        }
+      ],
+      "advisory_note": "These are synthetic historical support records for a portfolio demonstration. They are reference material, not a confirmed diagnosis or an instruction to execute a remediation."
+    }
+  }
+]

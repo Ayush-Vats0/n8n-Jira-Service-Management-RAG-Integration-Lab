@@ -23,5 +23,14 @@ services:
     cpus: 1.5
     pids_limit: 256
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: project4-mailpit
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8025:8025"
+
 volumes:
   n8n_data:

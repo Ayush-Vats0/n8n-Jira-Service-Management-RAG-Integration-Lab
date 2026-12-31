@@ -1,0 +1,1 @@
+- No JSM ticket or Mailpit mail entry was created for the INC-13-001 test attempt.

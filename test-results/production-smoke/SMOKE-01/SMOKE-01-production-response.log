@@ -1,0 +1,11 @@
+HTTP/1.1 201 Created
+Content-Security-Policy: sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols
+Content-Type: application/json; charset=utf-8
+Content-Length: 526
+ETag: W/"20e-WNS+tix1ECNnlWwISBBXe4PeNu4"
+Vary: Accept-Encoding
+Date: Wed, 30 Dec 2026 08:57:17 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"created","incident_id":"P4-SMOKE-20261230-001","category":"Performance","priority":"Medium","classification_status":"CLASSIFIED","assignment_team":"Application Support","routing_result":"ROUTED","human_review_required":false,"review_reason":"No additional review required","escalation_required":false,"escalation_level":"NONE","notification":{"required":false,"type":"NONE","message":"No notification required"},"execution_status":"COMPLETED","jira_issue_key":"ITSMP4-28","jira_issue_id":"10031","request_type":"8"}

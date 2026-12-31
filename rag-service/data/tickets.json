@@ -1,0 +1,97 @@
+{
+  "knowledge_base": "Project 4 - Synthetic IT Support Knowledge Base",
+  "version": "1.0",
+  "records": [
+    {
+      "ticket_id": "KB-001",
+      "title": "Application latency after deployment",
+      "description": "Users reported increased response times and intermittent timeouts immediately after a deployment.",
+      "environment": "Linux application server hosted on a virtual machine",
+      "component": "Application runtime and API service",
+      "category": "Application Performance",
+      "tags": ["latency", "deployment", "API", "CPU"],
+      "root_cause": "Repeated synchronous database lookups increased request processing time and CPU utilisation.",
+      "investigation": ["Compared response times before and after deployment.", "Reviewed application logs.", "Checked CPU and memory utilisation.", "Identified repeated database queries."],
+      "resolution": ["Corrected the inefficient database access pattern.", "Deployed the corrected application build.", "Monitored response times and resource utilisation."],
+      "verification": "API response times returned to baseline and timeout reports stopped."
+    },
+    {
+      "ticket_id": "KB-002",
+      "title": "Linux filesystem running out of disk space",
+      "description": "An application server generated disk-space alerts because the filesystem containing application logs was approaching full capacity.",
+      "environment": "RHEL-based Linux virtual machine",
+      "component": "Filesystem and application logging",
+      "category": "Linux Infrastructure",
+      "tags": ["Linux", "RHEL", "disk", "filesystem", "logs"],
+      "root_cause": "Application logs accumulated without an effective retention and rotation policy.",
+      "investigation": ["Checked filesystem utilisation using df -h.", "Identified large directories using du.", "Reviewed active log files.", "Checked the log rotation policy."],
+      "resolution": ["Archived or removed approved obsolete logs.", "Configured an appropriate log rotation policy.", "Confirmed sufficient filesystem capacity."],
+      "verification": "Filesystem utilisation returned below the alert threshold and log rotation was verified."
+    },
+    {
+      "ticket_id": "KB-003",
+      "title": "Docker container repeatedly restarting",
+      "description": "An application container entered a repeated restart cycle and its application endpoint became unavailable.",
+      "environment": "Docker Engine running on a Linux host",
+      "component": "Docker container and application process",
+      "category": "Container Operations",
+      "tags": ["Docker", "container", "restart", "exit code", "logs"],
+      "root_cause": "The container startup process failed because a required environment variable was missing.",
+      "investigation": ["Checked container state using docker ps -a.", "Reviewed output using docker logs.", "Inspected exit status.", "Compared runtime configuration with application requirements."],
+      "resolution": ["Corrected the missing environment variable.", "Recreated the container.", "Checked container health and startup logs."],
+      "verification": "The container remained running, the application endpoint became accessible, and repeated restarts stopped."
+    },
+    {
+      "ticket_id": "KB-004",
+      "title": "Application returning HTTP 502 and 503 errors",
+      "description": "Users received intermittent HTTP 502 Bad Gateway and HTTP 503 Service Unavailable responses through a reverse proxy.",
+      "environment": "Linux application environment behind a reverse proxy",
+      "component": "Reverse proxy and upstream application service",
+      "category": "Application Availability",
+      "tags": ["HTTP 502", "HTTP 503", "reverse proxy", "upstream", "availability"],
+      "root_cause": "The upstream application service was unavailable because its process had stopped unexpectedly.",
+      "investigation": ["Confirmed that the reverse proxy was reachable.", "Reviewed proxy error logs.", "Checked service status using systemctl.", "Reviewed logs using journalctl.", "Verified upstream connectivity."],
+      "resolution": ["Corrected the application startup failure.", "Restarted the application service.", "Verified reverse proxy upstream connectivity."],
+      "verification": "The upstream service remained active and proxy requests returned successful HTTP responses."
+    },
+    {
+      "ticket_id": "KB-005",
+      "title": "Application unable to reach an internal API",
+      "description": "An application could not communicate with an internal API. Requests failed with hostname resolution errors and connection timeouts.",
+      "environment": "Linux-based application environment on an internal network",
+      "component": "DNS resolution and network connectivity",
+      "category": "Networking",
+      "tags": ["DNS", "network", "API", "connectivity", "timeout"],
+      "root_cause": "An outdated DNS resolver configuration caused incorrect hostname resolution for the internal API.",
+      "investigation": ["Checked hostname resolution using getent hosts and nslookup.", "Reviewed resolver configuration.", "Checked network reachability.", "Compared configured DNS servers with approved settings."],
+      "resolution": ["Corrected the DNS resolver configuration.", "Verified the internal API hostname resolved correctly.", "Retested application connectivity."],
+      "verification": "Hostname resolution returned the expected address and the application successfully communicated with the internal API."
+    },
+    {
+      "ticket_id": "KB-006",
+      "title": "TLS certificate expiration affecting HTTPS service",
+      "description": "Users and service integrations reported HTTPS connection failures because the server certificate had expired.",
+      "environment": "Linux-hosted HTTPS application",
+      "component": "TLS certificate and HTTPS endpoint",
+      "category": "Security and Certificates",
+      "tags": ["TLS", "SSL", "certificate", "HTTPS", "expiration"],
+      "root_cause": "The TLS certificate expired without a completed renewal and deployment.",
+      "investigation": ["Reviewed the certificate validity period.", "Inspected the certificate presented by the endpoint.", "Checked web server certificate configuration.", "Reviewed the renewal process."],
+      "resolution": ["Obtained an appropriately issued replacement certificate.", "Installed the renewed certificate and required chain.", "Validated and reloaded the web server configuration."],
+      "verification": "The HTTPS endpoint presented a valid certificate and certificate-chain validation succeeded."
+    },
+    {
+      "ticket_id": "KB-007",
+      "title": "User unable to access an application resource",
+      "description": "A user authenticated successfully but received an authorization error when attempting to access a restricted application resource.",
+      "environment": "Enterprise application with role-based access control",
+      "component": "Identity, application roles and authorization",
+      "category": "Identity and Access Management",
+      "tags": ["RBAC", "authorization", "permissions", "access denied", "identity"],
+      "root_cause": "The user's account did not have the required application role assigned.",
+      "investigation": ["Confirmed successful authentication.", "Reviewed the authorization error.", "Checked existing application role assignments.", "Compared assigned roles with resource access requirements."],
+      "resolution": ["Submitted the required access change through the approved process.", "Obtained the required authorization.", "Assigned the appropriate application role."],
+      "verification": "The user successfully accessed the authorised resource after the approved role assignment."
+    }
+  ]
+}

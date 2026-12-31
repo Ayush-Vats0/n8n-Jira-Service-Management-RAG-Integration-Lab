@@ -1,0 +1,22 @@
+Test ID: INC-06
+Scenario: Duplicate Incident Identifier
+Timestamp: 2026-12-28T08:31:16+00:00
+Payload: P4-INC-06-001
+
+HTTP Status: 200
+Curl Exit Code: 0
+
+Response Headers:
+HTTP/1.1 200 OK
+Content-Security-Policy: sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols
+Content-Type: application/json; charset=utf-8
+Content-Length: 243
+ETag: W/"f3-ckQWPVJeP99kG5X8/IqRLMZXqxQ"
+Vary: Accept-Encoding
+Date: Mon, 28 Dec 2026 08:31:17 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+Response Body:
+{"status":"already_completed","incident_id":"P4-INC-03-001","business_key":"WEB_PORTAL:P4-INC-03-001","message":"This incident was already processed. No duplicate Jira request was created.","jira_issue_key":"ITSMP4-16","jira_issue_id":"10018"}

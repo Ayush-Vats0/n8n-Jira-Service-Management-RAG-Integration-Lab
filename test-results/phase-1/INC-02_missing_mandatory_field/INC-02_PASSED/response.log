@@ -1,0 +1,22 @@
+Test ID: INC-02
+Scenario: Missing Mandatory field
+Timestamp: 2026-12-27T13:30:07+00:00
+Payload: P4-INC-02-001
+
+HTTP Status: 400
+Curl Exit Code: 0
+
+Response Headers:
+HTTP/1.1 400 Bad Request
+Content-Security-Policy: sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols
+Content-Type: application/json; charset=utf-8
+Content-Length: 149
+ETag: W/"95-j1vN25peVUYJsCdoMznpGT3FjmA"
+Vary: Accept-Encoding
+Date: Sun, 27 Dec 2026 13:30:14 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+Response Body:
+{"status":"rejected","incident_id":"P4-INC-02-001","message":"Incident payload validation failed","errors":["Missing or invalid field: description"]}

@@ -1,0 +1,1 @@
+{"status":"rejected","incident_id":"P4-INC-02-001","message":"Incident payload validation failed","errors":["Missing or invalid field: description"]}

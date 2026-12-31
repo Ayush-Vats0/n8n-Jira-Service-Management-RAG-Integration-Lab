@@ -1,0 +1,14 @@
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100    226   0      0 100    226      0    187   00:01   00:01            188100    226   0      0 100    226      0    102   00:02   00:02            102100    226   0      0 100    226      0     70   00:03   00:03             70100    226   0      0 100    226      0     53   00:04   00:04             53100    226   0      0 100    226      0     43   00:05   00:05             43100    626 100    400 100    226     76     43   00:05   00:05             43100    626 100    400 100    226     76     43   00:05   00:05             43100    626 100    400 100    226     76     43   00:05   00:05             43
+HTTP/1.1 202 Accepted
+Content-Security-Policy: sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols
+Content-Type: application/json; charset=utf-8
+Content-Length: 400
+ETag: W/"190-wdSHQoZ6uF3BaNwzG6rmq5nKO2s"
+Vary: Accept-Encoding
+Date: Sat, 26 Dec 2026 09:52:17 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"requires_reconciliation","incident_id":"DEMO-020","request_type":"8","execution_status":"REQUIRES_RECONCILIATION","jira_reconciliation":{"status":"NOT_FOUND","match_count":0},"error":{"message":"Simulated client timeout: Jira created the request, but the client did not receive the response. | Reconciliation: No matching Jira issue found during reconciliation lookup.","status_code":408}}

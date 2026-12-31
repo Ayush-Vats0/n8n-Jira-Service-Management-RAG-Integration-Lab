@@ -1,0 +1,61 @@
+Return-Path: <automation@example.test>
+Received: from [127.0.0.1] (project4-n8n.n8n_default. [172.18.0.3])
+        by a44bfad4e726 (Mailpit) with ESMTP
+        for <it-support@example.test>; Mon, 28 Dec 2026 08:57:10 +0000 (UTC)
+From: automation@example.test
+To: it-support@example.test
+Subject: JSM request created: P4-INC-07-001 - ITSMP4-18
+Message-ID: <47e28dc5-679d-45a4-fb16-6005dacca4c5@example.test>
+Content-Transfer-Encoding: quoted-printable
+Date: Mon, 28 Dec 2026 08:57:10 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+IT SUPPORT =E2=80=94 REQUEST CREATED
+
+Incident ID: P4-INC-07-001
+Jira Issue: ITSMP4-18
+Jira Issue ID: 10020
+Request Type: Incident
+
+Description: The production application is unavailable and users cannot =
+access the service.
+Category: Service Outage
+Priority: High
+Assigned Team: Platform Operations
+Routing Result: ROUTED
+
+Human Review Required: true
+Review Reason: High-priority service outage =
+requires human oversight
+Escalation Required: true
+Escalation Level: =
+IMMEDIATE
+
+ACCESS REQUEST DETAILS
+System Resource: Not applicable
+Access Level: Not applicable
+Request Duration: Not applicable
+Business Justification: Not applicable
+
+KNOWLEDGE BASE =E2=80=94 RAG =
+RESULTS
+RAG Status: UNAVAILABLE
+Knowledge retrieval could not be completed.
+Reason: No additional error information available.
+
+Notification: URGENT: P4-INC-07-001 - High-priority service outage. =
+Assigned to Platform Operations.
+
+IMPORTANT: Retrieved knowledge-base =
+records are synthetic historical references for demonstration purposes. =
+They are not confirmed diagnoses or instructions to execute remediation.
+
+This is an automated portfolio demonstration notification.
+Email delivery is captured locally by Mailpit; this is not an external =
+email.
+
+
+---
+This email was sent automatically with n8n
+https://n8n.io

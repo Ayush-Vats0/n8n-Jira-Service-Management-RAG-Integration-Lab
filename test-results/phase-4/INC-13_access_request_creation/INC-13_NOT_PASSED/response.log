@@ -1,0 +1,22 @@
+Test ID: INC-13
+Scenario: Access Request Creation
+Timestamp: 2026-12-29T09:29:31+00:00
+Payload: P4-INC-13-001
+
+HTTP Status: 502
+Curl Exit Code: 0
+
+Response Headers:
+HTTP/1.1 502 Bad Gateway
+Content-Security-Policy: sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols
+Content-Type: application/json; charset=utf-8
+Content-Length: 575
+ETag: W/"23f-SW/35lP+Bu+9x7H+w9Q7Ftho1ZM"
+Vary: Accept-Encoding
+Date: Tue, 29 Dec 2026 09:29:44 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+Response Body:
+{"status":"failed","incident_id":"P4-INC-13-001","request_type":"2","execution_status":"FAILED","jira_issue_key":null,"reconciliation_required":false,"error":{"message":"400 - \"{\\\"errorMessage\\\":\\\"Unable to create request because of these errors : The field 'customfield_10058' is not valid for this request type 'Request admin access'.\\\",\\\"i18nErrorMessage\\\":{\\\"i18nKey\\\":\\\"sd.request.create.error.failed.msg\\\",\\\"parameters\\\":[\\\"The field 'customfield_10058' is not valid for this request type 'Request admin access'.\\\"]}}\"","status_code":400}}

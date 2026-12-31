@@ -1,0 +1,6 @@
+{
+  "incident_id": "P4-INC-12-001",
+  "description": "The recipe content application is experiencing performance degradation in the accuracy of its ingredient measurements. Users are receiving incorrect flour and water quantities. The issue concerns recipe measurement accuracy, not application response time, latency, service availability, or infrastructure.",
+  "source": "WEB_PORTAL",
+  "requester": "inc12.tester@example.com"
+}

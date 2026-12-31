@@ -1,0 +1,110 @@
+Return-Path: <automation@example.test>
+Received: from [127.0.0.1] (project4-n8n.n8n_default. [172.18.0.3])
+        by a44bfad4e726 (Mailpit) with ESMTP
+        for <it-support@example.test>; Wed, 30 Dec 2026 08:57:21 +0000 (UTC)
+From: automation@example.test
+To: it-support@example.test
+Subject: JSM request created: P4-SMOKE-20261230-001 - ITSMP4-28
+Message-ID: <638d9263-cfb6-9b84-8669-aabaff6378e3@example.test>
+Content-Transfer-Encoding: quoted-printable
+Date: Wed, 30 Dec 2026 08:57:20 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+IT SUPPORT =E2=80=94 REQUEST CREATED
+
+Incident ID: P4-SMOKE-20261230-001
+Jira Issue: ITSMP4-28
+Jira Issue ID: 10031
+Request Type: Incident
+
+Description: Production smoke test: the application is experiencing slow =
+response times and high latency for users.
+Category: Performance
+Priority: Medium
+Assigned Team: Application Support
+Routing Result: ROUTED
+
+Human Review Required: false
+Review Reason: No additional review required
+Escalation Required: false
+Escalation Level: NONE
+
+ACCESS REQUEST DETAILS
+System Resource: Not applicable
+Access Level: Not applicable
+Request Duration: Not applicable
+Business Justification: Not applicable
+
+KNOWLEDGE BASE =E2=80=94 RAG RESULTS
+RAG Status: MATCHES FOUND
+Retrieved References: 1
+
+Reference 1: KB-001
+Title: Application latency =
+after deployment
+Category: Application Performance
+Cosine Distance: 0.=
+43437063694000244
+
+Ticket ID: KB-001
+Title: Application latency after =
+deployment
+
+Description:
+Users reported increased response times and =
+intermittent timeouts immediately after a deployment.
+
+Environment: Linux application server hosted on a virtual machine
+Component: Application runtime and API service
+Category: Application =
+Performance
+Tags: latency, deployment, API, CPU
+
+Root Cause:
+Repeated synchronous database lookups increased request processing time and=
+ CPU utilisation.
+
+Investigation:
+- Compared response times before and =
+after deployment.
+- Reviewed application logs.
+- Checked CPU and memory =
+utilisation.
+- Identified repeated database queries.
+
+Resolution:
+- Corrected the inefficient database access pattern.
+- Deployed the corrected application build.
+- Monitored response times and =
+resource utilisation.
+
+Verification:
+API response times returned to =
+baseline and timeout reports stopped.
+
+Analysis: Retrieved 1 relevant =
+synthetic support record(s). The closest reference is KB-001: Application =
+latency after deployment (category: Application Performance).
+
+These are synthetic historical support records for a portfolio =
+demonstration. They are reference material, not a confirmed diagnosis or an=
+ instruction to execute a remediation.
+
+Notification: No notification =
+required
+
+IMPORTANT: Retrieved knowledge-base records are synthetic =
+historical references for demonstration purposes. They are not confirmed =
+diagnoses or instructions to execute remediation.
+
+This is an automated =
+portfolio demonstration notification.
+Email delivery is captured locally by=
+ Mailpit; this is not an external email.
+
+
+---
+This email was sent =
+automatically with n8n
+https://n8n.io
